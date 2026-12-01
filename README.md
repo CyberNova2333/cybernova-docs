@@ -41,3 +41,15 @@ python3 scripts/assemble.py --reconcile --force
 原创文档内容 CC BY-SA 4.0；中央原创基础设施 MIT。复用的共享主题保留原有 AGPLv3 及适用附加条款，字体和 Anime.js 等第三方资产继续遵循原许可。见 [LICENSE.md](LICENSE.md) 和 [ASSETS_LICENSES.md](ASSETS_LICENSES.md)。
 
 完整发布清单为 `/snapshots-v2.json`；`/snapshots.json` 保留原十个公开项目的兼容回执，避免已固定 SHA 的来源通知器因新增私有来源而失败。Weftale 首期种子仅含编译后的公开文档与文档专属许可说明，不包含私有仓库源码和完整内部资产清单。
+
+## Weftale 文档移交通道切换门禁
+
+当前使用原项目 Pages 域名的公开文档归档路径。后续将项目域名改作体验站时，优先将原私有仓库的 Pages 作为独立归档通道，使用默认项目 Pages 地址。该方案不扩大 Dispatcher App 权限，也不向中央仓库提供私有源码读取权限。
+
+中央代码支持固定备用地址（GitHub Pages 默认项目路径），但项目清单仍只选择一个通道。不会自动跟随跨源重定向、根据远端响应选择任意域名，或在切换后继续信任旧体验域名。
+
+切换前须确认体验站与独立信任页托管、域名归属、DNS 及发布授权均已就绪。先让当前来源快照与中央线上回执一致；安全迁移原自定义域名绑定与 DNS 后，运行：
+
+    python3 scripts/check_weftale_transfer.py
+
+检查工具只读，要求默认 Pages 地址直接返回与线上完全相同的快照清单、序号、SHA-256、归档字节及页面边界；失败不得切换清单。确认通过后将 Weftale 的 transfer_origin 替换为 transfer_base（固定默认项目 Pages 归档地址），发布中央站，并同步更新来源 CI 的固定工具 SHA、将独立 Pages 产物收窄为文档归档通道，再验证一次真正的自动通知与线上回执。旧域名不设文档重定向。迁移期间如源暂不可用，中央发布失败并保留上次有效站点，不绕过校验。

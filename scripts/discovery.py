@@ -93,9 +93,9 @@ def live_snapshots(projects):
     return normalize_lock(data,projects)
 
 def transfer_url(project, name):
-    require(project.get("transport")=="pages" and project.get("transfer_origin")=="https://weftale.cbnv.me","unapproved Pages origin")
-    require(name=="manifest.json" or (isinstance(name,str) and name.endswith(".zip") and len(safe_path(name))==1),"invalid transfer name")
-    return project["transfer_origin"]+"/central-docs-transfer/v1/"+name
+    base=pages_base(project)
+    require(name=="manifest.json" or (isinstance(name,str) and name.endswith(".zip") and len(safe_path(name))==1 and re.fullmatch(r"[a-z0-9-]+\.zip",name)),"invalid transfer name")
+    return base+"/"+name
 
 def read_pages_pointer(project,projects,*,missing=False):
     data=read_json_url(transfer_url(project,"manifest.json"),missing=missing)
