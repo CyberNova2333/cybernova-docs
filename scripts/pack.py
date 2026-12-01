@@ -14,27 +14,10 @@ def copy_notice(source,target):
     require(not target.exists(),"duplicate notice destination")
     shutil.copyfile(source,target)
 
-def build_notices(source,site,entry):
-    dest=site/"licenses"
-    require(not dest.exists(),"licenses/ reserved for publication notices")
-    dest.mkdir()
-    copy_notice(ROOT/"LICENSES/CC-BY-SA-4.0.txt",dest/"CC-BY-SA-4.0.txt")
-    copy_notice(source/"ASSETS_LICENSES.md",dest/"ASSETS_LICENSES.txt")
-    copy_notice(source/".central-docs-build.json",dest/"build-adaptation.json")
-    for p in sorted(source.iterdir()):
-        if p.is_file() and (NOTICE_PATTERN.fullmatch(p.name) or p.name.startswith("LICENSE-ADDITIONAL_TERMS") or p.name=="THIRD_PARTY_NOTICES.md"):
-            copy_notice(p,dest/"source"/(p.name+".txt"))
-    for directory in (source/"LICENSES",source/"licenses",source/"docs-site/.vitepress/theme"):
-        if not directory.is_dir():continue
-        for p in sorted(directory.rglob("*")):
-            if p.is_file() and NOTICE_PATTERN.fullmatch(p.name):
-                rel=p.relative_to(source)
-                # Preserve notice identity while avoiding hidden source-tree path components.
-                rel=Path(*(part.removeprefix(".") if part.startswith(".") else part for part in rel.parts))
-                copy_notice(p,dest/"source"/Path(str(rel)+".txt"))
+def dependency_notices(docs_root,dest):
     # Preserve license notices of installed build dependencies, including potentially bundled runtime modules.
     # This is a conservative inventory, not an assertion that every dependency is distributed.
-    node=source/"docs-site/node_modules/.pnpm"
+    node=docs_root/"node_modules/.pnpm"
     require(node.is_dir(),"pnpm dependency inventory missing")
     seen=set();packages=[]
     for container in sorted(node.iterdir()):
@@ -57,6 +40,26 @@ def build_notices(source,site,entry):
                         copy_notice(f,target);notices.append(target.relative_to(dest).as_posix())
                 packages.append({"package":name,"version":version,"declared_license":data.get("license"),"notices":notices})
     (dest/"dependencies.json").write_text(json.dumps(packages,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+
+def build_notices(source,site,entry):
+    dest=site/"licenses"
+    require(not dest.exists(),"licenses/ reserved for publication notices")
+    dest.mkdir()
+    copy_notice(ROOT/"LICENSES/CC-BY-SA-4.0.txt",dest/"CC-BY-SA-4.0.txt")
+    copy_notice(source/"ASSETS_LICENSES.md",dest/"ASSETS_LICENSES.txt")
+    copy_notice(source/".central-docs-build.json",dest/"build-adaptation.json")
+    for p in sorted(source.iterdir()):
+        if p.is_file() and (NOTICE_PATTERN.fullmatch(p.name) or p.name.startswith("LICENSE-ADDITIONAL_TERMS") or p.name in {"THIRD_PARTY_NOTICES.md","THIRD-PARTY-NOTICES.md"}):
+            copy_notice(p,dest/"source"/(p.name+".txt"))
+    for directory in (source/"LICENSES",source/"licenses",source/"docs-site/.vitepress/theme"):
+        if not directory.is_dir():continue
+        for p in sorted(directory.rglob("*")):
+            if p.is_file() and NOTICE_PATTERN.fullmatch(p.name):
+                rel=p.relative_to(source)
+                # Preserve notice identity while avoiding hidden source-tree path components.
+                rel=Path(*(part.removeprefix(".") if part.startswith(".") else part for part in rel.parts))
+                copy_notice(p,dest/"source"/Path(str(rel)+".txt"))
+    dependency_notices(source/"docs-site",dest)
     files="".join(f'<li><a href="{html.escape(p.relative_to(dest).as_posix(),quote=True)}">{html.escape(p.relative_to(dest).as_posix())}</a></li>' for p in sorted(dest.rglob("*.txt")))
     url=f"https://github.com/{entry['repository']}/tree/{entry['commit']}"
     (dest/"index.html").write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>许可与来源 / Licensing</title><style>body{{font:16px/1.6 system-ui;max-width:900px;margin:40px auto;padding:0 20px}}a{{overflow-wrap:anywhere}}</style><h1>许可与来源 / Licensing &amp; provenance</h1><p>Copyright © CyberNova and the respective rights holders.</p><p>经权利人另行授权的原创文档表达 / Authorized original documentation: <a href="CC-BY-SA-4.0.txt">CC BY-SA 4.0</a>。原有授权保持有效。Software, code examples, fonts, logos and third-party materials retain their original licenses. No existing grants are revoked.</p><p>来源提交 / Source: <a href="{url}">{entry["commit"]}</a>。文档源码及对应软件源码在来源仓库维护。Compiled documentation; source remains in the source repository. Build-time path adaptations: <a href="build-adaptation.json">record</a>; adapter implementation: <a href="https://github.com/CyberNova2333/cybernova-docs/blob/main/scripts/prepare.py">source</a>.</p><p><a href="ASSETS_LICENSES.txt">来源许可清单 / Source license inventory</a> · <a href="dependencies.json">构建依赖许可记录 / Build dependency notices</a></p><p>下列通知含已安装的构建依赖，不表示每一项均被打包。This conservative notice collection includes installed build dependencies; not all are necessarily distributed.</p><ul>{files}</ul><p><a href="/{entry["slug"]}/">返回文档 / Back to docs</a></p></html>',encoding="utf-8")

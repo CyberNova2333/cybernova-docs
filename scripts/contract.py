@@ -75,19 +75,30 @@ def registry(path):
         result[s]=p
     return result
 
+def validate_snapshot(entry, projects, *, expected_slug=None, source=False):
+    require(isinstance(entry,dict),"invalid snapshot object")
+    p=dict(entry)
+    fields={"slug","repository","commit","sha256","asset","bytes","adapter_sha256"}
+    require(set(p) in (fields,fields|{"storage"}),"invalid snapshot fields")
+    p.setdefault("storage","central")
+    s=check_slug(p["slug"])
+    require(s in projects and (expected_slug is None or s==expected_slug),"unapproved snapshot")
+    require(p["repository"]==projects[s]["repository"],"repository mismatch")
+    require(p["storage"] in {"central","source"} and (not source or p["storage"]=="source"),"invalid storage")
+    require(isinstance(p["commit"],str) and SHA.fullmatch(p["commit"]),"invalid commit")
+    require(isinstance(p["sha256"],str) and DIGEST.fullmatch(p["sha256"]),"invalid digest")
+    require(isinstance(p["adapter_sha256"],str) and DIGEST.fullmatch(p["adapter_sha256"]),"invalid build adapter digest")
+    require(p["asset"]==asset_name(s,p["commit"],p["sha256"]),"asset name not content-addressed")
+    require(type(p["bytes"]) is int and 0<p["bytes"]<=MAX_ARCHIVE,"invalid archive size")
+    return p
+
 def lockfile(path, projects):
     data=load_json(path)
     require(set(data)=={"schema","snapshots"} and data["schema"]==1 and isinstance(data["snapshots"],list),"invalid lock")
     out={}
-    for p in data["snapshots"]:
-        require(set(p)=={"slug","repository","commit","sha256","asset","bytes","adapter_sha256"},"invalid snapshot fields")
-        s=check_slug(p["slug"]);require(s in projects and s not in out,"unapproved or duplicate snapshot")
-        require(p["repository"]==projects[s]["repository"],"repository mismatch")
-        require(isinstance(p["commit"],str) and SHA.fullmatch(p["commit"]),"invalid commit")
-        require(isinstance(p["sha256"],str) and DIGEST.fullmatch(p["sha256"]),"invalid digest")
-        require(isinstance(p["adapter_sha256"],str) and DIGEST.fullmatch(p["adapter_sha256"]),"invalid build adapter digest")
-        require(p["asset"]==asset_name(s,p["commit"],p["sha256"]),"asset name not content-addressed")
-        require(type(p["bytes"]) is int and 0<p["bytes"]<=MAX_ARCHIVE,"invalid archive size")
+    for raw in data["snapshots"]:
+        p=validate_snapshot(raw,projects);s=p["slug"]
+        require(s not in out,"duplicate snapshot")
         out[s]=p
     return out
 

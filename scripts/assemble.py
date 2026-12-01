@@ -7,27 +7,7 @@ from urllib.parse import urlsplit, unquote
 from contract import *
 
 ROOT=Path(__file__).resolve().parents[1]
-CATEGORIES={"development":("开发工具与 Agent","Development & agents"),"media":("媒体、阅读与运行时","Media & runtimes"),"infrastructure":("云与网络基础设施","Cloud & network"),"systems":("系统与工具","Systems & tools")}
-
 def escape(value): return html.escape(str(value),quote=True)
-
-def render(projects, snapshots, lang):
-    en=lang=="en"; t=lambda a,b:b if en else a
-    groups=[]
-    for cat,names in CATEGORIES.items():
-        entries=[]
-        for slug,p in projects.items():
-            if p["category"]!=cat or slug not in snapshots:continue
-            link=f"/{slug}/"+("en/" if en else "")
-            entries.append(f'<article class="entry"><div><h3><a href="{link}">{escape(p["name"][lang])}</a></h3><span class="slug">{escape(slug)}</span></div><p>{escape(p["summary"][lang])}</p><div class="links"><a class="primary" href="{link}">{t("阅读文档","Read docs")}</a><a href="https://github.com/{escape(p["repository"])}">{t("源码","Source")}</a></div></article>')
-        if entries:groups.append(f'<section><h2>{escape(names[en])}</h2>{"".join(entries)}</section>')
-    lang_switch="/" if en else "/en/"
-    intro=t("在这里查阅各项目的使用指南、接口参考与架构说明。文档由所属项目独立维护，本站集中发布经过核验的构建版本。","Find guides, API references and architecture notes. Each project maintains its own documentation; this site publishes verified builds.")
-    return f'''<!doctype html>
-<html lang="{t("zh-CN","en")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CyberNova Docs</title><meta name="description" content="{escape(intro)}"><link rel="stylesheet" href="/assets/portal.css"><link rel="license" href="/licenses/CC-BY-SA-4.0.txt"><link rel="canonical" href="https://docs.cbnv.me/{'en/' if en else ''}"><script defer src="/assets/search.js"></script></head>
-<body><a class="skip" href="#main">{t("跳转到内容","Skip to content")}</a><header><div class="top"><a class="wordmark" href="{"/en/" if en else "/"}">CyberNova / Docs</a><nav aria-label="{t("导航","Navigation")}"><a href="https://cbnv.me/">{t("项目门户","Project portal")}</a><a href="https://github.com/CyberNova2333/cybernova-docs">GitHub</a><a href="{lang_switch}" hreflang="{t("en","zh-CN")}">{t("English","简体中文")}</a></nav></div></header><main id="main"><div class="intro"><h1>{t("项目文档中心","Project documentation")}</h1><p>{escape(intro)}</p></div>
-<div class="search"><label for="query">{t("查找项目","Find a project")}</label><input type="search" id="query" placeholder="{t("项目名称或关键词","Project name or keyword")}" autocomplete="off"></div><div class="catalog">{"".join(groups)}</div><p id="no-results" hidden>{t("没有匹配的项目。","No matching projects.")}</p></main>
-<footer><p>© 2026 CyberNova · <a href="/licenses/index.html">{t("许可与来源","Licensing & provenance")}</a> · <a href="https://github.com/CyberNova2333/cybernova-docs">{t("发布基础设施","Publishing infrastructure")}</a></p><p>{t("原创文档内容 CC BY-SA 4.0，软件与第三方资产遵循各自许可。","Original documentation: CC BY-SA 4.0. Software and third-party materials retain their licenses.")}</p></footer></body></html>'''
 
 def get_asset(entry,cache,offline):
     cache.mkdir(parents=True,exist_ok=True)
@@ -37,7 +17,7 @@ def get_asset(entry,cache,offline):
     require(not final.exists() and not final.is_symlink(),"refuse replacing invalid existing asset")
     # Exact content-addressed name, fixed repository, read-only credential. No project code runs.
     with tempfile.TemporaryDirectory(dir=cache) as td:
-        subprocess.run(["gh","release","download",RELEASE_TAG,"--repo",REPO,"--pattern",entry["asset"],"--dir",td],check=True,timeout=120)
+        subprocess.run(["gh","release","download",RELEASE_TAG,"--repo",entry["repository"] if entry.get("storage")=="source" else REPO,"--pattern",entry["asset"],"--dir",td],check=True,timeout=120)
         f=Path(td)/entry["asset"]
         require(f.is_file() and not f.is_symlink() and f.stat().st_size==entry["bytes"] and sha256(f)==entry["sha256"],"download integrity failure")
         os.replace(f,final)
@@ -63,41 +43,81 @@ def check_links(root,slug):
                 if tag=="a" and path=="/": continue
                 errors.append((str(page.relative_to(root)),raw,"outside project prefix"));continue
             dest=root/path.lstrip("/")
-            if not dest.resolve().is_relative_to(root.resolve()):
+            if not dest.resolve().is_relative_to((root/slug).resolve()):
                 errors.append((str(page.relative_to(root)),raw,"unsafe path"));continue
             if not (dest.is_file() or (dest/"index.html").is_file() or Path(str(dest)+".html").is_file()):
                 errors.append((str(page.relative_to(root)),raw,"missing static target"))
     require(not errors,f"invalid root-relative paths: {errors[:8]}")
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument("--offline",action="store_true");a.add_argument("--validate-only",action="store_true");a.add_argument("--cache",type=Path,default=ROOT/".build/cache");args=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("--offline",action="store_true");a.add_argument("--validate-only",action="store_true");a.add_argument("--cache",type=Path,default=ROOT/".build/cache");a.add_argument("--reconcile",action="store_true");a.add_argument("--force",action="store_true");a.add_argument("--plan-only",action="store_true");a.add_argument("--selection",type=Path);args=a.parse_args()
     projects=registry(ROOT/"manifests/projects.json")
-    snapshots=lockfile(ROOT/"manifests/snapshots.json",projects)
+    seeds=lockfile(ROOT/"manifests/snapshots.json",projects)
+    snapshots=lockfile(args.selection,projects) if args.selection else seeds
+    require(not args.plan_only or args.reconcile,"plan requires reconciliation")
+    require(not args.selection or not args.reconcile,"selection and reconciliation are mutually exclusive")
+    revision=os.environ.get("GITHUB_SHA") or subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()
+    if args.reconcile:
+        require(not args.offline and not args.validate_only,"reconcile requires network")
+        from discovery import normalize_lock, read_live, reconcile, public_main
+        if os.environ.get("GITHUB_ACTIONS")=="true" and public_main(REPO)!=revision:
+            if os.environ.get("GITHUB_OUTPUT"):
+                with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("changed=false\n")
+            print("Superseded central revision; skip")
+            return
+        previous=normalize_lock(read_live("snapshots.json"),projects)
+        snapshots=reconcile(projects,seeds,previous)
+        live=read_live("publication-info.json",missing=True)
+        changed=args.force or snapshots!=previous or not live or live.get("revision")!=revision
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("changed="+str(changed).lower()+"\n")
+        if not changed:
+            print("No publication changes")
+            return
+        if args.plan_only:
+            plan=ROOT/".build/selection.json"
+            plan.parent.mkdir(parents=True,exist_ok=True)
+            plan.write_text(json.dumps({"schema":1,"snapshots":list(snapshots.values())},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+            print("Publication plan prepared")
+            return
     if args.validate_only:
         print(f"Registry: {len(projects)} projects, {len(snapshots)} locked snapshots");return
     require(snapshots,"refuse empty publication")
     require(set(snapshots)==set(projects),"missing approved project snapshot")
     build=ROOT/".build";build.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="assemble-",dir=build) as td:
-        site=Path(td)/"site";site.mkdir()
+        site=Path(td)/"site"
+        portal=ROOT/"portal/.vitepress/dist"
+        require((portal/"index.html").is_file() and (portal/"en/index.html").is_file(),"build the shared-theme portal first")
+        for p in portal.rglob("*"):
+            require(not p.is_symlink(),"symlink in portal output")
+        shutil.copytree(portal,site)
+        require(not any((site/slug).exists() for slug in projects),"portal/project directory collision")
         count=0;size=0
         for slug,e in snapshots.items():
             n,b=extract_snapshot(get_asset(e,args.cache,args.offline),e,site/slug);count+=n;size+=b
             require(count<=MAX_SITE_FILES and size<=MAX_SITE_BYTES,"aggregate site exceeds budget")
+            require((site/slug/"en/index.html").is_file(),"missing English entry")
             check_links(site,slug)
             print(f"{slug}: {n} files, {b} bytes",flush=True)
-        (site/"assets").mkdir();shutil.copyfile(ROOT/"portal/style.css",site/"assets/portal.css");shutil.copyfile(ROOT/"portal/search.js",site/"assets/search.js")
-        (site/"en").mkdir()
-        (site/"index.html").write_text(render(projects,snapshots,"zh"),encoding="utf-8")
-        (site/"en/index.html").write_text(render(projects,snapshots,"en"),encoding="utf-8")
-        (site/"404.html").write_text('<!doctype html><meta charset="utf-8"><title>404 — CyberNova Docs</title><h1>404</h1><p>页面不存在 / Page not found.</p><p><a href="/">CyberNova Docs</a></p>',encoding="utf-8")
-        (site/"licenses").mkdir()
+        (site/"licenses").mkdir(exist_ok=False)
+        # Original theme is not relicensed MIT. Preserve its source license and bundled notices.
+        theme_notices=site/"licenses/shared-theme";theme_notices.mkdir()
+        for file in sorted((ROOT/"LICENSES/shared-theme").iterdir()):
+            shutil.copyfile(file,theme_notices/(file.name+".txt"))
+        for file in sorted((ROOT/"portal/.vitepress/theme/fonts").glob("*LICENSE*.txt")):
+            shutil.copyfile(file,theme_notices/file.name)
+        from pack import dependency_notices
+        dependency_notices(ROOT/"portal",theme_notices)
+        anime=ROOT/"portal/.vitepress/theme/vendor/animejs/LICENSE.md"
+        shutil.copyfile(anime,theme_notices/"AnimeJS-LICENSE.txt")
         for f in ("CC-BY-SA-4.0.txt","MIT.txt"):shutil.copyfile(ROOT/"LICENSES"/f,site/"licenses"/f)
         listing="".join(f'<li><a href="/{s}/licenses/">{escape(projects[s]["name"]["zh"])}</a> — <a href="https://github.com/{escape(e["repository"])}/tree/{e["commit"]}"><code>{e["commit"][:12]}</code></a></li>' for s,e in snapshots.items())
-        (site/"licenses/index.html").write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>许可与来源 / Licensing</title><link rel="stylesheet" href="/assets/portal.css"><main><p><a href="/">CyberNova Docs</a></p><h1>许可与来源 / Licensing &amp; provenance</h1><p>原创文档内容 / Original documentation: <a href="CC-BY-SA-4.0.txt">CC BY-SA 4.0</a>. 中央原创软件 / Original infrastructure: <a href="MIT.txt">MIT</a>.</p><p>各来源项目软件、第三方资产与标识保留原许可。 Project software, assets and identifiers retain their original licenses.</p><ul>{listing}</ul></main></html>',encoding="utf-8")
+        (site/"licenses/index.html").write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>许可与来源 / Licensing</title><style>body{{font:16px/1.7 system-ui;max-width:900px;margin:40px auto;padding:0 20px}}</style><main><p><a href="/">CyberNova Docs</a></p><h1>许可与来源 / Licensing &amp; provenance</h1><p>原创文档内容 / Original documentation: <a href="CC-BY-SA-4.0.txt">CC BY-SA 4.0</a>. 中央原创软件 / Original infrastructure: <a href="MIT.txt">MIT</a>.</p><p>各来源项目软件、第三方资产与标识保留原许可。 Project software, assets and identifiers retain their original licenses.</p><p>Shared VitePress theme: <a href="shared-theme/SOURCE.md.txt">source and licensing</a> · <a href="shared-theme/LICENSE.txt">AGPLv3</a> · <a href="shared-theme/dependencies.json">dependency notices</a> · <a href="https://github.com/CyberNova2333/cybernova-docs">corresponding source</a>.</p><ul>{listing}</ul></main></html>',encoding="utf-8")
         (site/"CNAME").write_text("docs.cbnv.me\n",encoding="ascii")
         (site/".nojekyll").touch()
         (site/"snapshots.json").write_text(json.dumps({"schema":1,"snapshots":list(snapshots.values())},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        (site/"publication-info.json").write_text(json.dumps({"schema":1,"revision":revision})+"\n",encoding="utf-8")
         output=build/"site"
         old=build/"previous-site"
         require(not output.is_symlink() and not old.is_symlink(),"unsafe output path")
@@ -111,4 +131,4 @@ def main():
         print(f"Published assembly ready: {len(snapshots)} projects, {count} files, {size} bytes")
 if __name__=="__main__":
     try:main()
-    except (ValueError,OSError,subprocess.SubprocessError,zipfile.BadZipFile) as e:raise SystemExit(f"Publication blocked: {e}")
+    except (ValueError,OSError,RuntimeError,subprocess.SubprocessError,zipfile.BadZipFile) as e:raise SystemExit(f"Publication blocked: {e}")

@@ -6,4 +6,4 @@
 
 Changes to project documentation belong in the corresponding source repository. Do not commit generated pages. Contributions to the infrastructure are provided under MIT; original documentation and portal copy under CC BY-SA 4.0. Contributors must have the necessary rights and identify third-party material.
 
-PR 须提供变更目的、实际验证、失败路径及安全影响。新增项目、快照或发布范围须明确来源提交与摘要、独立授权、第三方许可和公开审批。不得让子项目直接写中央仓库。
+PR 须提供变更目的、实际验证、失败路径及安全影响。新增项目或发布范围须明确授权、第三方许可和公开审批。已批准项目的日常快照由 CI 自动验证来源提交和摘要。不得让子项目直接写中央仓库。

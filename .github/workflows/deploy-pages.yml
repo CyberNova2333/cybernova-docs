@@ -1,36 +1,71 @@
 name: Publish central documentation
-
 on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
-
+    inputs:
+      force:
+        description: Reassemble even when the publication is unchanged
+        type: boolean
+        default: false
 permissions:
   contents: read
-
 concurrency:
   group: central-documentation-pages
   cancel-in-progress: false
-
 jobs:
   assemble:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.reconcile.outputs.changed }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: Validate publication logic
         run: python3 -m unittest discover -s tests -v
-      - name: Fetch verified snapshots and assemble
+      - name: Discover advancing snapshots
+        id: reconcile
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/assemble.py
+          FORCE_PUBLISH: ${{ inputs.force }}
+        run: |
+          if [ "$FORCE_PUBLISH" = true ]; then
+            python3 scripts/assemble.py --reconcile --plan-only --force
+          else
+            python3 scripts/assemble.py --reconcile --plan-only
+          fi
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        if: steps.reconcile.outputs.changed == 'true'
+        with:
+          package_json_file: portal/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.reconcile.outputs.changed == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: portal/pnpm-lock.yaml
+      - name: Build central VitePress portal
+        if: steps.reconcile.outputs.changed == 'true'
+        run: |
+          pnpm --dir portal install --frozen-lockfile --ignore-scripts
+          pnpm --dir portal run docs:build
+      - name: Assemble approved publication plan
+        if: steps.reconcile.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/assemble.py --selection .build/selection.json
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        if: steps.reconcile.outputs.changed == 'true'
         with:
           path: .build/site
-
   deploy:
     needs: assemble
+    if: needs.assemble.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
