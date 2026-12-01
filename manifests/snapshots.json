@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "snapshots": [
+    {
+      "slug": "cloudforge",
+      "repository": "CyberNova2333/cloudforge",
+      "commit": "2547a0b9d13a58dec1fabf8c6b61a69a3c58335f",
+      "sha256": "fcbb41a44a6c3e336a7feaaae4815dc1f61c6bf54c0c3e1e3ce90ce82663d402",
+      "asset": "cloudforge-2547a0b9d13a58dec1fabf8c6b61a69a3c58335f-fcbb41a44a6c3e336a7feaaae4815dc1f61c6bf54c0c3e1e3ce90ce82663d402.zip",
+      "bytes": 2021928,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "loomward",
+      "repository": "CyberNova2333/loomward",
+      "commit": "9af5891e167bf8462c18eb9019bd44517afa6d2b",
+      "sha256": "b0903802f2b1e84ef8b2000e1b6020d161c24bb115ab106a6aee64ff440eb988",
+      "asset": "loomward-9af5891e167bf8462c18eb9019bd44517afa6d2b-b0903802f2b1e84ef8b2000e1b6020d161c24bb115ab106a6aee64ff440eb988.zip",
+      "bytes": 1949359,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "pagehaven",
+      "repository": "CyberNova2333/pagehaven",
+      "commit": "2f5840ad936f33439073c0859a5529f86e882056",
+      "sha256": "ad2972d4f681e0d41b9d09dee7db0ff4ceb328d32768642255e360ba12ebe029",
+      "asset": "pagehaven-2f5840ad936f33439073c0859a5529f86e882056-ad2972d4f681e0d41b9d09dee7db0ff4ceb328d32768642255e360ba12ebe029.zip",
+      "bytes": 2117564,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "ppsspw",
+      "repository": "CyberNova2333/ppsspw",
+      "commit": "720e74764fe099b1ebb55efba0b6f7b4893fd5e6",
+      "sha256": "ad3003375d4e348633c2e3a3230d507f132ac7be939c9379161d34bdcf97d646",
+      "asset": "ppsspw-720e74764fe099b1ebb55efba0b6f7b4893fd5e6-ad3003375d4e348633c2e3a3230d507f132ac7be939c9379161d34bdcf97d646.zip",
+      "bytes": 1638220,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "pvsspw",
+      "repository": "CyberNova2333/pvsspw",
+      "commit": "808ae5ad2ff83d6316fad6b285f17122cb1ffef1",
+      "sha256": "8fa1b857989f60b7ac9edf74f2770b62f97536f4b44eb0185f3eefac410c8219",
+      "asset": "pvsspw-808ae5ad2ff83d6316fad6b285f17122cb1ffef1-8fa1b857989f60b7ac9edf74f2770b62f97536f4b44eb0185f3eefac410c8219.zip",
+      "bytes": 1399068,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "frameflow",
+      "repository": "CyberNova2333/frameflow",
+      "commit": "7409bbd41788d0f150217e2c52b7ff01b60f7510",
+      "sha256": "904f50bf55c6eaa3df1a16ddec93ee94ece12febcdaec16854a898086669f829",
+      "asset": "frameflow-7409bbd41788d0f150217e2c52b7ff01b60f7510-904f50bf55c6eaa3df1a16ddec93ee94ece12febcdaec16854a898086669f829.zip",
+      "bytes": 1432452,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "modelbridge",
+      "repository": "CyberNova2333/modelbridge",
+      "commit": "d9a0f3b52b3012a5a27e9866a3293749f17da41e",
+      "sha256": "384a6a31f942babbb0e89f80bb02552309be923c3a60d3855dacfb892994a23e",
+      "asset": "modelbridge-d9a0f3b52b3012a5a27e9866a3293749f17da41e-384a6a31f942babbb0e89f80bb02552309be923c3a60d3855dacfb892994a23e.zip",
+      "bytes": 1928115,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "astrbot-resource-monitor",
+      "repository": "CyberNova2333/astrbot-resource-monitor",
+      "commit": "642691b3bd47cea66e6d5232c905aa50d2b50eb5",
+      "sha256": "51d9969892d6d1c6a816eb3dae4e493f5fb72b51ff829ef5196023e3aae70d18",
+      "asset": "astrbot-resource-monitor-642691b3bd47cea66e6d5232c905aa50d2b50eb5-51d9969892d6d1c6a816eb3dae4e493f5fb72b51ff829ef5196023e3aae70d18.zip",
+      "bytes": 1531402,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "anabranch-core",
+      "repository": "CyberNova2333/anabranch-core",
+      "commit": "ccbde86bc429ea5b4ea324d0f1471b8d4551bd53",
+      "sha256": "c60db74bb2f1010ac6667b809c9b0eb0a098d1c62287dee1ebd480c8fe9b52bc",
+      "asset": "anabranch-core-ccbde86bc429ea5b4ea324d0f1471b8d4551bd53-c60db74bb2f1010ac6667b809c9b0eb0a098d1c62287dee1ebd480c8fe9b52bc.zip",
+      "bytes": 1598860,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "mumu-resukisu",
+      "repository": "CyberNova2333/mumu-resukisu",
+      "commit": "c3cf68ceb1e70b2ae339f345d09ed49b668cbb81",
+      "sha256": "72b1740cfd3a830c40e25f6170d530a118e53d2ffed18c39f59e0182d70b5aff",
+      "asset": "mumu-resukisu-c3cf68ceb1e70b2ae339f345d09ed49b668cbb81-72b1740cfd3a830c40e25f6170d530a118e53d2ffed18c39f59e0182d70b5aff.zip",
+      "bytes": 1760078,
+      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    }
+  ]
+}

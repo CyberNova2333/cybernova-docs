@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "slug": "cloudforge",
+      "repository": "CyberNova2333/cloudforge",
+      "name": {
+        "zh": "Cloudforge",
+        "en": "Cloudforge"
+      },
+      "summary": {
+        "zh": "自托管 Git 与 AI 代码审查平台",
+        "en": "Self-hosted Git and AI code review platform"
+      },
+      "category": "development",
+      "public": true
+    },
+    {
+      "slug": "loomward",
+      "repository": "CyberNova2333/loomward",
+      "name": {
+        "zh": "Loomward · 织盾",
+        "en": "Loomward"
+      },
+      "summary": {
+        "zh": "本地 Agent 安全管控与审批平台",
+        "en": "Local agent security and approval platform"
+      },
+      "category": "development",
+      "public": true
+    },
+    {
+      "slug": "pagehaven",
+      "repository": "CyberNova2333/pagehaven",
+      "name": {
+        "zh": "PageHaven · 页间",
+        "en": "PageHaven"
+      },
+      "summary": {
+        "zh": "静态漫画书库、阅读器与台词检索",
+        "en": "Static manga library, reader and dialogue search"
+      },
+      "category": "media",
+      "public": true
+    },
+    {
+      "slug": "ppsspw",
+      "repository": "CyberNova2333/ppsspw",
+      "name": {
+        "zh": "PPSSPW",
+        "en": "PPSSPW"
+      },
+      "summary": {
+        "zh": "浏览器 PSP 模拟器与运行环境",
+        "en": "Browser PSP emulator and runtime"
+      },
+      "category": "media",
+      "public": true
+    },
+    {
+      "slug": "pvsspw",
+      "repository": "CyberNova2333/pvsspw",
+      "name": {
+        "zh": "PVSSPW",
+        "en": "PVSSPW"
+      },
+      "summary": {
+        "zh": "浏览器 PS Vita 模拟器与对测工作台",
+        "en": "Browser PS Vita emulator and benchmarking workbench"
+      },
+      "category": "media",
+      "public": true
+    },
+    {
+      "slug": "frameflow",
+      "repository": "CyberNova2333/frameflow",
+      "name": {
+        "zh": "FrameFlow",
+        "en": "FrameFlow"
+      },
+      "summary": {
+        "zh": "浏览器实时插帧与超分推理套件",
+        "en": "Real-time frame interpolation and super-resolution"
+      },
+      "category": "media",
+      "public": true
+    },
+    {
+      "slug": "modelbridge",
+      "repository": "CyberNova2333/modelbridge",
+      "name": {
+        "zh": "ModelBridge · 模桥",
+        "en": "ModelBridge"
+      },
+      "summary": {
+        "zh": "多模型、多协议 LLM API 网关",
+        "en": "Multi-model, multi-protocol LLM API gateway"
+      },
+      "category": "infrastructure",
+      "public": true
+    },
+    {
+      "slug": "astrbot-resource-monitor",
+      "repository": "CyberNova2333/astrbot-resource-monitor",
+      "name": {
+        "zh": "AstrBot Resource Monitor",
+        "en": "AstrBot Resource Monitor"
+      },
+      "summary": {
+        "zh": "资源线路状态监控与告警插件",
+        "en": "Resource endpoint health monitoring and alerts"
+      },
+      "category": "infrastructure",
+      "public": true
+    },
+    {
+      "slug": "anabranch-core",
+      "repository": "CyberNova2333/anabranch-core",
+      "name": {
+        "zh": "Anabranch Core",
+        "en": "Anabranch Core"
+      },
+      "summary": {
+        "zh": "Java 与 Android 多源分块下载引擎",
+        "en": "Multi-source chunked download engine for Java and Android"
+      },
+      "category": "systems",
+      "public": true
+    },
+    {
+      "slug": "mumu-resukisu",
+      "repository": "CyberNova2333/mumu-resukisu",
+      "name": {
+        "zh": "MuMu ReSukiSU",
+        "en": "MuMu ReSukiSU"
+      },
+      "summary": {
+        "zh": "MuMu 模拟器 Root 适配与事务安装",
+        "en": "Root adaptation and transactional installer for MuMu"
+      },
+      "category": "systems",
+      "public": true
+    }
+  ]
+}
