@@ -37,8 +37,9 @@ def deliver(send, acknowledged, *, attempts=3, polls=12, interval=10, sleep=time
     if not acknowledged():
         raise RuntimeError("central publication not acknowledged; rerun failed notification job")
 
-def dispatch(slug, commit, token):
+def dispatch(slug, commit, token, *, sequence=None):
     payload = {"ref": "main", "inputs": {"source": slug, "source_commit": commit}}
+    if sequence is not None:payload["inputs"]["source_sequence"]=str(sequence)
     env = {**os.environ, "GH_TOKEN": token}
     # Do not use the dispatch credential for source checkout, building, or content writes.
     try:

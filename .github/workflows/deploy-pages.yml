@@ -18,6 +18,11 @@ on:
         required: false
         type: string
         default: ''
+      source_sequence:
+        description: Approved Pages transfer sequence (private documentation source only)
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -43,6 +48,7 @@ jobs:
           FORCE_PUBLISH: ${{ inputs.force }}
           DOCS_EVENT_SOURCE: ${{ inputs.source }}
           DOCS_EVENT_COMMIT: ${{ inputs.source_commit }}
+          DOCS_EVENT_SEQUENCE: ${{ inputs.source_sequence }}
         run: |
           if [ "$FORCE_PUBLISH" = true ]; then
             python3 scripts/assemble.py --reconcile --plan-only --force

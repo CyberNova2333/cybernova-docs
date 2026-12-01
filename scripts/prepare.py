@@ -40,7 +40,7 @@ def prepare(source, slug, commit):
         return text.replace(old, ':href="withBase(activeItem.relatedLink)"', 1)
     edit("docs-site/.vitepress/theme/components/ApiExplorer.vue", api, "Resolve API-related links using the VitePress base path.")
     def icons(text):
-        for old in ("href: '/favicon.svg'", "href: '/brand/loomward-icon.svg'", "href: '/brand/icon-32.png'"):
+        for old in ("href: '/favicon.svg'", "href: '/brand/loomward-icon.svg'", "href: '/brand/icon-32.png'", "href: '/brand/icon-256.png'"):
             text = text.replace(old, old.replace("href: '/", "href: '/" + slug + "/"))
         return text
     edit("docs-site/.vitepress/config.mts", icons, "Scope explicit favicon URLs to the project base.")
@@ -59,6 +59,17 @@ def prepare(source, slug, commit):
                 extra = "  if (" + paths + ".includes(targetRelPath.replace(/\\.html$/, '').replace(/\\/$/, ''))) {\n    targetRelPath = '/en/';\n  }\n"
                 return text.replace(marker, extra + marker, 1)
             edit("docs-site/.vitepress/theme/i18n.ts", locale_redirect, "Automatic language selection falls back to English home when translation is absent.")
+    if slug == "weftale" and not (source / "docs-site/en/repo-guide/index.md").is_file():
+        def locale_config(text):
+            old = "  themeConfig: {\n    logo: '/brand/icon.png',"
+            require(text.count(old) == 1, "unexpected Weftale locale config")
+            return text.replace(old, "  themeConfig: {\n    i18nRouting: false,\n    logo: '/brand/icon.png',", 1)
+        edit("docs-site/.vitepress/config.mts", locale_config, "Locale selector avoids absent English engineering-guide pages.")
+        def locale_redirect(text):
+            marker = "  const basePrefix = normalizedBase.slice(0, -1);"
+            require(text.count(marker) == 1, "unexpected Weftale locale redirect")
+            return text.replace(marker, "  if (targetRelPath === '/en/repo-guide' || targetRelPath.startsWith('/en/repo-guide/')) {\n    targetRelPath = '/en/';\n  }\n" + marker, 1)
+        edit("docs-site/.vitepress/theme/i18n.ts", locale_redirect, "Missing English engineering-guide translations fall back to the English entry.")
     data = {"schema": 1, "slug": slug, "commit": commit, "adapter_sha256": sha256(Path(__file__)), "changes": changes, "build_command": ["pnpm","--dir","docs-site","run","docs:build","--base",f"/{slug}/"]}
     record.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(slug, len(changes), "adaptations")

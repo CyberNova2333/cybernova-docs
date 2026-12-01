@@ -44,6 +44,22 @@
       "public": true
     },
     {
+      "slug": "weftale",
+      "repository": "CyberNova2333/weftale",
+      "name": {
+        "zh": "Weftale · 织叙",
+        "en": "Weftale"
+      },
+      "summary": {
+        "zh": "支持浏览器与 Tauri 的通用 ADV 开发框架",
+        "en": "Universal ADV framework for web and Tauri"
+      },
+      "category": "media",
+      "public": false,
+      "transport": "pages",
+      "transfer_origin": "https://weftale.cbnv.me"
+    },
+    {
       "slug": "ppsspw",
       "repository": "CyberNova2333/ppsspw",
       "name": {

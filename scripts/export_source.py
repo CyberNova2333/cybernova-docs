@@ -4,7 +4,7 @@
 import argparse, subprocess, tarfile, tempfile, json
 from pathlib import Path
 from contract import *
-from discovery import public_main, ancestor
+from discovery import source_main, ancestor
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
@@ -12,12 +12,14 @@ def main():
     slug=x.repository.rsplit("/",1)[-1]
     projects=registry(ROOT/"manifests/projects.json")
     require(slug in projects and projects[slug]["repository"]==x.repository and SHA.fullmatch(x.commit),"unapproved producer")
-    require(ancestor(x.repository,x.commit,public_main(x.repository)),"producer is not on public main")
+    require(ancestor(x.repository,x.commit,source_main(x.repository,private=projects[slug].get("transport")=="pages")),"producer is not on approved main")
     def git(*args):return subprocess.check_output(["git","-C",str(x.checkout),*args],text=True,timeout=60).strip()
     require(git("rev-parse","HEAD")==x.commit,"checkout does not match source SHA")
     require(not x.output.exists(),"output directory already exists")
     names=git("ls-tree","--name-only",x.commit).splitlines()
     paths=[n for n in names if n in {"docs-site","docs","repo-docs","LICENSES","licenses","ASSETS_LICENSES.md","README.md","README.en.md","meta.json","THIRD_PARTY_NOTICES.md","THIRD-PARTY-NOTICES.md"} or n.startswith("LICENSE")]
+    if projects[slug].get("transport")=="pages":
+        paths=[n for n in paths if n in {"docs-site","repo-docs","ASSETS_LICENSES.md","LICENSES","licenses"} or n.startswith("LICENSE")]
     require("docs-site" in paths and "ASSETS_LICENSES.md" in paths,"incomplete source")
     x.output.mkdir(parents=True)
     with tempfile.TemporaryFile() as f:

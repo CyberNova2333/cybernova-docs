@@ -90,6 +90,15 @@
       "asset": "mumu-resukisu-c3cf68ceb1e70b2ae339f345d09ed49b668cbb81-72b1740cfd3a830c40e25f6170d530a118e53d2ffed18c39f59e0182d70b5aff.zip",
       "bytes": 1760078,
       "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
+    },
+    {
+      "slug": "weftale",
+      "repository": "CyberNova2333/weftale",
+      "commit": "bbed8715b80a3789abea1a0b8a9825e460238608",
+      "sha256": "db8ade98cd654c4b50468e325014f4aa59353997541a0a54785927b4e44042dd",
+      "asset": "weftale-bbed8715b80a3789abea1a0b8a9825e460238608-db8ade98cd654c4b50468e325014f4aa59353997541a0a54785927b4e44042dd.zip",
+      "bytes": 8048464,
+      "adapter_sha256": "07711f8f5b6946a783d5446f83f7de05ce9f88520de3c38af03ec1c1c8909235"
     }
   ]
 }

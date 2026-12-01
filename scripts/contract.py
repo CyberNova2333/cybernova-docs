@@ -66,9 +66,14 @@ def registry(path):
     require(set(data)=={"schema","projects"} and data["schema"]==1 and isinstance(data["projects"],list),"invalid registry")
     result={}
     for p in data["projects"]:
-        require(set(p)=={"slug","repository","name","summary","category","public"},"invalid project fields")
+        fields={"slug","repository","name","summary","category","public"}
+        require(set(p) in (fields,fields|{"transport","transfer_origin"}),"invalid project fields")
         s=check_slug(p["slug"]);require(s not in result,"duplicate slug")
-        require(p["public"] is True and p["repository"]==f"CyberNova2333/{s}","source must be explicitly approved and public")
+        require(p["repository"]==f"CyberNova2333/{s}","repository mismatch")
+        if p["public"] is True:
+            require(set(p)==fields,"public source transport mismatch")
+        else:
+            require(p["public"] is False and s=="weftale" and p.get("transport")=="pages" and p.get("transfer_origin")=="https://weftale.cbnv.me","unapproved private source transport")
         for k in ("name","summary"):
             require(set(p[k])=={"zh","en"} and all(isinstance(v,str) and 0<len(v)<=400 for v in p[k].values()),"invalid translation")
         require(p["category"] in {"development","media","infrastructure","systems"},"invalid category")
@@ -79,12 +84,17 @@ def validate_snapshot(entry, projects, *, expected_slug=None, source=False):
     require(isinstance(entry,dict),"invalid snapshot object")
     p=dict(entry)
     fields={"slug","repository","commit","sha256","asset","bytes","adapter_sha256"}
-    require(set(p) in (fields,fields|{"storage"}),"invalid snapshot fields")
+    require(set(p) in (fields,fields|{"storage"},fields|{"storage","sequence"}),"invalid snapshot fields")
     p.setdefault("storage","central")
     s=check_slug(p["slug"])
     require(s in projects and (expected_slug is None or s==expected_slug),"unapproved snapshot")
     require(p["repository"]==projects[s]["repository"],"repository mismatch")
-    require(p["storage"] in {"central","source"} and (not source or p["storage"]=="source"),"invalid storage")
+    private=projects[s].get("transport")=="pages"
+    require(p["storage"] in ({"central","pages"} if private else {"central","source"}) and (not source or p["storage"]==("pages" if private else "source")),"invalid storage")
+    if p["storage"]=="pages":
+        require(type(p.get("sequence")) is int and 0<p["sequence"]<2**53,"invalid Pages sequence")
+    else:
+        require("sequence" not in p,"unexpected sequence")
     require(isinstance(p["commit"],str) and SHA.fullmatch(p["commit"]),"invalid commit")
     require(isinstance(p["sha256"],str) and DIGEST.fullmatch(p["sha256"]),"invalid digest")
     require(isinstance(p["adapter_sha256"],str) and DIGEST.fullmatch(p["adapter_sha256"]),"invalid build adapter digest")

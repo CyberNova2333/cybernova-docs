@@ -4,7 +4,7 @@ from __future__ import annotations
 import json, os, subprocess, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
 from contract import *
 
@@ -21,13 +21,16 @@ def api(path, *, missing=False):
     require(len(result.stdout.encode())<=8*1024*1024,"API response too large")
     return json.loads(result.stdout)
 
-def public_main(repo):
+def source_main(repo, *, private=False):
     info=api("repos/"+repo)
-    require(info.get("full_name","").casefold()==repo.casefold() and info.get("private") is False and info.get("visibility")=="public","source not public: "+repo)
+    require(info.get("full_name","").casefold()==repo.casefold() and info.get("private") is private and info.get("visibility")==("private" if private else "public"),"unexpected source visibility: "+repo)
     require(info.get("default_branch")=="main","unexpected default branch")
     head=api("repos/"+repo+"/branches/main")["commit"]["sha"]
     require(SHA.fullmatch(head),"invalid main SHA")
     return head
+
+def public_main(repo):
+    return source_main(repo)
 
 def relation(repo,base,head):
     if base==head:return "identical"
@@ -65,18 +68,65 @@ def verify_asset(repo,release,entry):
     require(a.get("uploader",{}).get("login")=="github-actions[bot]","source snapshot not uploaded by GitHub Actions")
     return a
 
-def read_live(name,*,missing=False):
-    # Fixed HTTPS origin; no authentication or redirect to a different host.
-    req=Request(LIVE+"/"+name+"?run="+os.environ.get("GITHUB_RUN_ID","local")+"-"+str(time.time_ns()),headers={"Cache-Control":"no-cache","User-Agent":"CyberNova-Docs-Reconcile/1"})
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("unexpected HTTP redirect")
+
+def read_json_url(url, *, missing=False):
+    req=Request(url+"?run="+os.environ.get("GITHUB_RUN_ID","local")+"-"+str(time.time_ns()),headers={"Cache-Control":"no-cache","User-Agent":"CyberNova-Docs-Reconcile/1"})
     try:
-        with urlopen(req,timeout=30) as r:
-            require(r.status==200 and r.url.startswith(LIVE+"/"+name+"?"),"unexpected live manifest URL")
+        with build_opener(NoRedirect()).open(req,timeout=30) as r:
+            require(r.status==200 and r.url==req.full_url,"unexpected manifest URL")
             raw=r.read(MAX_MANIFEST+1)
-            require(len(raw)<=MAX_MANIFEST,"live manifest too large")
+            require(len(raw)<=MAX_MANIFEST,"manifest too large")
             return json.loads(raw)
     except HTTPError as e:
         if missing and e.code==404:return None
         raise
+
+def read_live(name,*,missing=False):
+    return read_json_url(LIVE+"/"+name,missing=missing)
+
+def live_snapshots(projects):
+    data=read_live("snapshots-v2.json",missing=True)
+    if data is None:data=read_live("snapshots.json")
+    return normalize_lock(data,projects)
+
+def transfer_url(project, name):
+    require(project.get("transport")=="pages" and project.get("transfer_origin")=="https://weftale.cbnv.me","unapproved Pages origin")
+    require(name=="manifest.json" or (isinstance(name,str) and name.endswith(".zip") and len(safe_path(name))==1),"invalid transfer name")
+    return project["transfer_origin"]+"/central-docs-transfer/v1/"+name
+
+def read_pages_pointer(project,projects,*,missing=False):
+    data=read_json_url(transfer_url(project,"manifest.json"),missing=missing)
+    if data is None:return None
+    require(isinstance(data,dict) and set(data)=={"schema","snapshot"} and data["schema"]==1,"invalid Pages pointer")
+    return validate_snapshot(data["snapshot"],projects,expected_slug=project["slug"],source=True)
+
+def fetch_pages_archive(project,entry,destination):
+    url=transfer_url(project,entry["asset"])
+    req=Request(url,headers={"Cache-Control":"no-cache","User-Agent":"CyberNova-Docs-Reconcile/1"})
+    with build_opener(NoRedirect()).open(req,timeout=60) as source,destination.open("xb") as out:
+        require(source.status==200 and source.url==url,"unexpected archive response")
+        remaining=entry["bytes"]
+        while remaining:
+            block=source.read(min(remaining,65536))
+            require(bool(block),"truncated Pages snapshot")
+            out.write(block);remaining-=len(block)
+        require(not source.read(1),"Pages archive exceeds declared size")
+    require(sha256(destination)==entry["sha256"],"Pages archive digest mismatch")
+
+def select_pages(previous,candidate):
+    if candidate is None:
+        require(previous["storage"]=="central","Pages publication pointer disappeared")
+        return previous
+    if previous["storage"]=="central":return candidate
+    require(previous["storage"]=="pages","unexpected prior storage")
+    require(candidate["sequence"]>=previous["sequence"],"stale Pages publication sequence")
+    if candidate["sequence"]==previous["sequence"]:
+        require(candidate==previous,"Pages publication changed at same sequence")
+        return previous
+    return candidate
 
 def normalize_lock(data,projects):
     require(isinstance(data,dict) and set(data)=={"schema","snapshots"} and data["schema"]==1,"invalid publication manifest")
@@ -105,11 +155,16 @@ def select(previous, candidate, compare):
 
 def reconcile(projects, seeds, previous):
     # Initial seed is the previously reviewed immutable bootstrap, never a fallback after newer publication.
-    require(set(previous)==set(projects),"live project set differs from approved registry; explicit migration required")
+    missing=set(projects)-set(previous)
+    require(set(previous)<=set(projects) and all(projects[s].get("transport")=="pages" and s in seeds for s in missing),"live project set differs from approved registry; explicit migration required")
     def resolve(item):
         slug,p=item
-        repo=p["repository"]; head=public_main(repo)
-        prior=previous[slug]
+        repo=p["repository"]
+        prior=previous.get(slug,seeds.get(slug))
+        if p.get("transport")=="pages":
+            candidate=read_pages_pointer(p,projects,missing=prior["storage"]=="central")
+            return slug,select_pages(prior,candidate)
+        head=public_main(repo)
         require(ancestor(repo,prior["commit"],head),"published snapshot no longer on main: "+slug)
         release,pointer=read_release(repo)
         candidate=None
@@ -126,5 +181,5 @@ def reconcile(projects, seeds, previous):
     with ThreadPoolExecutor(max_workers=4) as pool:
         out=dict(pool.map(resolve,projects.items()))
     for slug,selected in out.items():
-        print(f"{slug}: {previous[slug]['commit'][:12]} -> {selected['commit'][:12]} ({selected['storage']})",flush=True)
+        print(f"{slug}: {(previous.get(slug) or seeds[slug])['commit'][:12]} -> {selected['commit'][:12]} ({selected['storage']})",flush=True)
     return out

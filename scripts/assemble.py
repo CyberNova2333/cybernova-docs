@@ -17,8 +17,12 @@ def get_asset(entry,cache,offline):
     require(not final.exists() and not final.is_symlink(),"refuse replacing invalid existing asset")
     # Exact content-addressed name, fixed repository, read-only credential. No project code runs.
     with tempfile.TemporaryDirectory(dir=cache) as td:
-        subprocess.run(["gh","release","download",RELEASE_TAG,"--repo",entry["repository"] if entry.get("storage")=="source" else REPO,"--pattern",entry["asset"],"--dir",td],check=True,timeout=120)
         f=Path(td)/entry["asset"]
+        if entry.get("storage")=="pages":
+            from discovery import fetch_pages_archive
+            fetch_pages_archive(registry(ROOT/"manifests/projects.json")[entry["slug"]],entry,f)
+        else:
+            subprocess.run(["gh","release","download",RELEASE_TAG,"--repo",entry["repository"] if entry.get("storage")=="source" else REPO,"--pattern",entry["asset"],"--dir",td],check=True,timeout=120)
         require(f.is_file() and not f.is_symlink() and f.stat().st_size==entry["bytes"] and sha256(f)==entry["sha256"],"download integrity failure")
         os.replace(f,final)
     return final
@@ -59,23 +63,29 @@ def main():
     revision=os.environ.get("GITHUB_SHA") or subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()
     if args.reconcile:
         require(not args.offline and not args.validate_only,"reconcile requires network")
-        from discovery import normalize_lock, read_live, reconcile, public_main
+        from discovery import live_snapshots, read_live, reconcile, public_main
         if os.environ.get("GITHUB_ACTIONS")=="true" and public_main(REPO)!=revision:
             if os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("changed=false\n")
             print("Superseded central revision; skip")
             return
-        previous=normalize_lock(read_live("snapshots.json"),projects)
+        previous=live_snapshots(projects)
         snapshots=reconcile(projects,seeds,previous)
         event_slug=os.environ.get("DOCS_EVENT_SOURCE","")
         event_commit=os.environ.get("DOCS_EVENT_COMMIT","")
-        if event_slug or event_commit:
+        event_sequence=os.environ.get("DOCS_EVENT_SEQUENCE","")
+        if event_slug or event_commit or event_sequence:
             from notify_central import validate_notice
             from discovery import ancestor
             repo=validate_notice(projects,event_slug,event_commit)
             chosen=snapshots[event_slug]
-            require(chosen["storage"]=="source" and ancestor(repo,event_commit,chosen["commit"]),
-                    "publication plan has not observed the notified source commit")
+            if projects[event_slug].get("transport")=="pages":
+                require(event_sequence.isdecimal() and len(event_sequence)<=16,"missing or invalid Pages event sequence")
+                seq=int(event_sequence)
+                require(chosen["storage"]=="pages" and chosen["sequence"]>=seq and (chosen["sequence"]!=seq or chosen["commit"]==event_commit),"publication plan has not observed the notified Pages snapshot")
+            else:
+                require(not event_sequence and chosen["storage"]=="source" and ancestor(repo,event_commit,chosen["commit"]),
+                        "publication plan has not observed the notified source commit")
         live=read_live("publication-info.json",missing=True)
         changed=args.force or snapshots!=previous or not live or live.get("revision")!=revision
         if os.environ.get("GITHUB_OUTPUT"):
@@ -125,7 +135,9 @@ def main():
         (site/"licenses/index.html").write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>许可与来源 / Licensing</title><style>body{{font:16px/1.7 system-ui;max-width:900px;margin:40px auto;padding:0 20px}}</style><main><p><a href="/">CyberNova Docs</a></p><h1>许可与来源 / Licensing &amp; provenance</h1><p>原创文档内容 / Original documentation: <a href="CC-BY-SA-4.0.txt">CC BY-SA 4.0</a>. 中央原创软件 / Original infrastructure: <a href="MIT.txt">MIT</a>.</p><p>各来源项目软件、第三方资产与标识保留原许可。 Project software, assets and identifiers retain their original licenses.</p><p>Shared VitePress theme: <a href="shared-theme/SOURCE.md.txt">source and licensing</a> · <a href="shared-theme/LICENSE.txt">AGPLv3</a> · <a href="shared-theme/dependencies.json">dependency notices</a> · <a href="https://github.com/CyberNova2333/cybernova-docs">corresponding source</a>.</p><ul>{listing}</ul></main></html>',encoding="utf-8")
         (site/"CNAME").write_text("docs.cbnv.me\n",encoding="ascii")
         (site/".nojekyll").touch()
-        (site/"snapshots.json").write_text(json.dumps({"schema":1,"snapshots":list(snapshots.values())},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        # Legacy v1 clients pinned to the original ten public sources must remain compatible.
+        (site/"snapshots.json").write_text(json.dumps({"schema":1,"snapshots":[e for slug,e in snapshots.items() if projects[slug]["public"]]},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        (site/"snapshots-v2.json").write_text(json.dumps({"schema":1,"snapshots":list(snapshots.values())},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         (site/"publication-info.json").write_text(json.dumps({"schema":1,"revision":revision})+"\n",encoding="utf-8")
         output=build/"site"
         old=build/"previous-site"

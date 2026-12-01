@@ -46,7 +46,16 @@ def build_notices(source,site,entry):
     require(not dest.exists(),"licenses/ reserved for publication notices")
     dest.mkdir()
     copy_notice(ROOT/"LICENSES/CC-BY-SA-4.0.txt",dest/"CC-BY-SA-4.0.txt")
-    copy_notice(source/"ASSETS_LICENSES.md",dest/"ASSETS_LICENSES.txt")
+    # For private sources publish the documentation-scoped notice only, never the full internal inventory.
+    if registry(ROOT/"manifests/projects.json")[entry["slug"]].get("transport")=="pages":
+        inventory=(source/"ASSETS_LICENSES.md").read_text(encoding="utf-8")
+        start=inventory.index("### 文档独立许可记录 / Documentation licensing record")
+        section=inventory[start:].split("\n---",1)[0]
+        require("CC BY-SA 4.0" in section and len(section)<6000,"missing documentation grant")
+        notice="Weftale · 织叙 — documentation publication notices / 文档发布许可清单\n\nCopyright © CyberNova and respective rights holders.\n\n"+section+"\n\nOnly the public documentation build is included. Original project/theme software and marks retain their applicable AGPLv3 license and additional terms; fonts, Anime.js and installed build dependencies retain their original licenses. See the site's project/license page, the accompanying license texts and dependency notices. The private application repository and non-documentation source are not included.\n"
+        (dest/"ASSETS_LICENSES.txt").write_text(notice,encoding="utf-8")
+    else:
+        copy_notice(source/"ASSETS_LICENSES.md",dest/"ASSETS_LICENSES.txt")
     copy_notice(source/".central-docs-build.json",dest/"build-adaptation.json")
     for p in sorted(source.iterdir()):
         if p.is_file() and (NOTICE_PATTERN.fullmatch(p.name) or p.name.startswith("LICENSE-ADDITIONAL_TERMS") or p.name in {"THIRD_PARTY_NOTICES.md","THIRD-PARTY-NOTICES.md"}):
