@@ -67,6 +67,15 @@ def main():
             return
         previous=normalize_lock(read_live("snapshots.json"),projects)
         snapshots=reconcile(projects,seeds,previous)
+        event_slug=os.environ.get("DOCS_EVENT_SOURCE","")
+        event_commit=os.environ.get("DOCS_EVENT_COMMIT","")
+        if event_slug or event_commit:
+            from notify_central import validate_notice
+            from discovery import ancestor
+            repo=validate_notice(projects,event_slug,event_commit)
+            chosen=snapshots[event_slug]
+            require(chosen["storage"]=="source" and ancestor(repo,event_commit,chosen["commit"]),
+                    "publication plan has not observed the notified source commit")
         live=read_live("publication-info.json",missing=True)
         changed=args.force or snapshots!=previous or not live or live.get("revision")!=revision
         if os.environ.get("GITHUB_OUTPUT"):

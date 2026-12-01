@@ -2,14 +2,22 @@ name: Publish central documentation
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
     inputs:
       force:
         description: Reassemble even when the publication is unchanged
         type: boolean
         default: false
+      source:
+        description: Approved source project slug (optional for manual refresh)
+        required: false
+        type: string
+        default: ''
+      source_commit:
+        description: Published source commit (required with source)
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -33,6 +41,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE_PUBLISH: ${{ inputs.force }}
+          DOCS_EVENT_SOURCE: ${{ inputs.source }}
+          DOCS_EVENT_COMMIT: ${{ inputs.source_commit }}
         run: |
           if [ "$FORCE_PUBLISH" = true ]; then
             python3 scripts/assemble.py --reconcile --plan-only --force

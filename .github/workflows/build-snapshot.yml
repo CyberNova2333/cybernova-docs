@@ -7,6 +7,13 @@ on:
         required: false
         type: boolean
         default: false
+    secrets:
+      DOCS_DISPATCH_APP_CLIENT_ID:
+        required: false
+      DOCS_DISPATCH_APP_PRIVATE_KEY:
+        required: false
+      DOCS_DISPATCH_TOKEN:
+        required: false
 permissions:
   contents: read
 jobs:
@@ -24,8 +31,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: CyberNova2333/cybernova-docs
-          ref: main
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: publisher
           persist-credentials: false
       - name: Export approved public source
@@ -67,8 +74,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: CyberNova2333/cybernova-docs
-          ref: main
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: publisher
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -79,3 +86,53 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 publisher/scripts/publish_snapshot.py --folder output
+
+  notify:
+    if: github.ref == 'refs/heads/main' && !inputs.skip_publish
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check notification credential configuration
+        id: auth
+        env:
+          APP_CLIENT_ID: ${{ secrets.DOCS_DISPATCH_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.DOCS_DISPATCH_APP_PRIVATE_KEY }}
+          DISPATCH_TOKEN: ${{ secrets.DOCS_DISPATCH_TOKEN }}
+        run: |
+          set -eu
+          if [ -n "$APP_CLIENT_ID" ] || [ -n "$APP_PRIVATE_KEY" ]; then
+            test -n "$APP_CLIENT_ID"
+            test -n "$APP_PRIVATE_KEY"
+            echo "mode=app" >> "$GITHUB_OUTPUT"
+          elif [ -n "$DISPATCH_TOKEN" ]; then
+            echo "mode=token" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=unconfigured" >> "$GITHUB_OUTPUT"
+            echo "::warning::Cross-repository event delivery is NOT configured. Snapshot is saved, but central Pages needs an authenticated event."
+            echo "### Central event delivery: unconfigured" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.auth.outputs.mode != 'unconfigured'
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: publisher
+          persist-credentials: false
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        if: steps.auth.outputs.mode == 'app'
+        id: app
+        with:
+          client-id: ${{ secrets.DOCS_DISPATCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_DISPATCH_APP_PRIVATE_KEY }}
+          owner: CyberNova2333
+          repositories: cybernova-docs
+          permission-actions: write
+      - name: Notify central Pages and confirm published receipt
+        if: steps.auth.outputs.mode != 'unconfigured'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCS_EVENT_TOKEN: ${{ steps.app.outputs.token || secrets.DOCS_DISPATCH_TOKEN }}
+        run: python3 publisher/scripts/notify_central.py

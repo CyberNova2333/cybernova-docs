@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Read only the latest published pointer in each approved public source repository."""
 from __future__ import annotations
-import json, os, subprocess
+import json, os, subprocess, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -67,7 +67,7 @@ def verify_asset(repo,release,entry):
 
 def read_live(name,*,missing=False):
     # Fixed HTTPS origin; no authentication or redirect to a different host.
-    req=Request(LIVE+"/"+name+"?run="+os.environ.get("GITHUB_RUN_ID","local"),headers={"Cache-Control":"no-cache","User-Agent":"CyberNova-Docs-Reconcile/1"})
+    req=Request(LIVE+"/"+name+"?run="+os.environ.get("GITHUB_RUN_ID","local")+"-"+str(time.time_ns()),headers={"Cache-Control":"no-cache","User-Agent":"CyberNova-Docs-Reconcile/1"})
     try:
         with urlopen(req,timeout=30) as r:
             require(r.status==200 and r.url.startswith(LIVE+"/"+name+"?"),"unexpected live manifest URL")
