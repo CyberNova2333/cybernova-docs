@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from discovery import select_pages, transfer_url
-from pages_transfer import check_advance, stage
+from pages_transfer import check_advance, stage, verify_transfer
 from contract import asset_name, registry, sha256, validate_snapshot
 
 class TransferTests(unittest.TestCase):
@@ -44,6 +44,11 @@ class TransferTests(unittest.TestCase):
             digest=sha256(archive); renamed=folder/asset_name("weftale",commit,digest); archive.rename(renamed)
             site=Path(td)/"transfer"; existing=Path(td)/"existing"; existing.mkdir(); (existing/"CNAME").write_text("example.test")
             with patch("pages_transfer.source_identity",return_value=(projects,project,commit,42)):
+                checked_path,checked=verify_transfer(folder)
+                self.assertEqual(checked_path,renamed)
+                self.assertEqual(checked["sha256"],digest)
+                self.assertEqual(checked["sequence"],42)
+                self.assertFalse(site.exists())
                 with self.assertRaises(ValueError):stage(folder,existing,transfer_only=True)
                 self.assertEqual([p.name for p in existing.iterdir()],["CNAME"])
                 stage(folder,site,transfer_only=True)

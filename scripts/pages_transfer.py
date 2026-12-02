@@ -36,7 +36,7 @@ def guard():
     check_advance(project["repository"],seed,prior,commit,sequence)
     print("Private source ancestry and transfer generation verified")
 
-def stage(folder, site, *, transfer_only=False):
+def verify_transfer(folder):
     projects,project,commit,sequence=source_identity()
     files=list(folder.iterdir())
     require(len(files)==1 and files[0].is_file() and not files[0].is_symlink(),"expected one compiled ZIP")
@@ -55,6 +55,10 @@ def stage(folder, site, *, transfer_only=False):
         extract_snapshot(path,entry,dest/"weftale")
         require((dest/"weftale/en/index.html").is_file(),"missing English entry")
         check_links(dest,"weftale")
+    return path,entry
+
+def stage(folder, site, *, transfer_only=False):
+    path,entry=verify_transfer(folder)
     if transfer_only:
         # A fresh output directory contains only a minimal entry and the verified archive.
         # Never reuse a prior site or copy arbitrary files into the public transfer channel.
@@ -111,8 +115,12 @@ if __name__=="__main__":
     stage_parser.add_argument("--folder",type=Path,required=True)
     stage_parser.add_argument("--site",type=Path,required=True)
     stage_parser.add_argument("--transfer-only",action="store_true")
+    verify_parser=sub.add_parser("verify")
+    verify_parser.add_argument("--folder",type=Path,required=True)
     sub.add_parser("guard");sub.add_parser("notify")
     a=ap.parse_args()
     if a.command=="stage":stage(a.folder,a.site,transfer_only=a.transfer_only)
+    elif a.command=="verify":
+        _,entry=verify_transfer(a.folder);print("Private documentation snapshot verified",entry["commit"])
     elif a.command=="guard":guard()
     else:notify()

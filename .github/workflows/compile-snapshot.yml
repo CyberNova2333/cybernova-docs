@@ -1,0 +1,70 @@
+name: Compile approved documentation snapshot
+on:
+  workflow_call:
+    inputs:
+      skip_publish:
+        description: Build and validate without uploading a snapshot artifact
+        required: false
+        type: boolean
+        default: false
+      private_pages:
+        description: Verify the approved private Pages transfer format
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: publisher
+          persist-credentials: false
+      - name: Export approved documentation source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 publisher/scripts/export_source.py --checkout source --output export --repository "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA"
+      - name: Prepare scoped documentation build
+        run: python3 publisher/scripts/prepare.py --source export --slug "${GITHUB_REPOSITORY#*/}" --commit "$GITHUB_SHA"
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          package_json_file: export/docs-site/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ inputs.private_pages && '24' || '22' }}
+          cache: pnpm
+          cache-dependency-path: export/docs-site/pnpm-lock.yaml
+      - name: Build documentation
+        run: |
+          pnpm --dir export/docs-site install --frozen-lockfile --ignore-scripts
+          pnpm --dir export/docs-site run docs:build --base "/${GITHUB_REPOSITORY#*/}/"
+      - name: Pack and verify
+        env:
+          PRIVATE_PAGES: ${{ inputs.private_pages }}
+        run: |
+          python3 publisher/scripts/pack.py --slug "${GITHUB_REPOSITORY#*/}" --commit "$GITHUB_SHA" --source export --out output
+          if [ "$PRIVATE_PAGES" = true ]; then
+            python3 publisher/scripts/pages_transfer.py verify --folder output
+          else
+            python3 publisher/scripts/publish_snapshot.py --folder output --verify-only
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !inputs.skip_publish }}
+        with:
+          name: verified-documentation-snapshot
+          path: output/*.zip
+          if-no-files-found: error
+          retention-days: 3
