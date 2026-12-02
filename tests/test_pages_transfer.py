@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
-import sys, unittest
+import json, sys, tempfile, unittest, zipfile
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from discovery import select_pages, transfer_url
-from pages_transfer import check_advance
-from contract import registry, validate_snapshot
+from pages_transfer import check_advance, stage
+from contract import asset_name, registry, sha256, validate_snapshot
 
 class TransferTests(unittest.TestCase):
     def test_sequence(self):
@@ -29,6 +29,34 @@ class TransferTests(unittest.TestCase):
             check_advance("repo","seed",{"sequence":9,"commit":"prior"},"next",10)
             with self.assertRaises(ValueError):check_advance("repo","seed",{"sequence":10,"commit":"prior"},"next",10)
             with self.assertRaises(ValueError):check_advance("repo","seed",{"sequence":9,"commit":"diverged"},"next",10)
+    def test_transfer_only_staging(self):
+        root=Path(__file__).resolve().parents[1]
+        projects=registry(root/"manifests/projects.json"); project=projects["weftale"]
+        commit="a"*40; adapter="b"*64
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td)/"snapshot"; folder.mkdir(); archive=folder/"raw.zip"
+            meta={"schema":1,"slug":"weftale","repository":project["repository"],"commit":commit,"base":"/weftale/","documentation_license":"CC-BY-SA-4.0","software_and_assets":"retain-original-licenses","adapter_sha256":adapter}
+            with zipfile.ZipFile(archive,"w") as z:
+                z.writestr("publication.json",json.dumps(meta))
+                for f in ("index.html","en/index.html","licenses/index.html","licenses/CC-BY-SA-4.0.txt","licenses/ASSETS_LICENSES.txt"):
+                    z.writestr("site/"+f,"ok")
+                z.writestr("site/licenses/build-adaptation.json",json.dumps({"adapter_sha256":adapter,"slug":"weftale","commit":commit}))
+            digest=sha256(archive); renamed=folder/asset_name("weftale",commit,digest); archive.rename(renamed)
+            site=Path(td)/"transfer"; existing=Path(td)/"existing"; existing.mkdir(); (existing/"CNAME").write_text("example.test")
+            with patch("pages_transfer.source_identity",return_value=(projects,project,commit,42)):
+                with self.assertRaises(ValueError):stage(folder,existing,transfer_only=True)
+                self.assertEqual([p.name for p in existing.iterdir()],["CNAME"])
+                stage(folder,site,transfer_only=True)
+                with self.assertRaises(ValueError):stage(folder,site,transfer_only=True)
+                legacy=Path(td)/"legacy"; legacy.mkdir(); (legacy/"index.html").write_text("legacy")
+                stage(folder,legacy)
+            transfer=site/"central-docs-transfer"/"v1"
+            pointer=json.loads((transfer/"manifest.json").read_text())["snapshot"]
+            self.assertEqual(pointer["sha256"],digest); self.assertEqual(pointer["sequence"],42)
+            self.assertEqual((transfer/renamed.name).read_bytes(),renamed.read_bytes())
+            self.assertEqual({p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()},
+                {"index.html",".nojekyll","central-docs-transfer/v1/manifest.json","central-docs-transfer/v1/"+renamed.name})
+            self.assertEqual((legacy/"index.html").read_text(),"legacy")
     def test_private_storage_not_public_release(self):
         root=Path(__file__).resolve().parents[1]
         projects=registry(root/"manifests/projects.json")

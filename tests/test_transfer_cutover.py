@@ -21,7 +21,8 @@ class CutoverTests(unittest.TestCase):
     def test_exact_alternate_base(self):
         candidate = candidate_project(self.project)
         self.assertEqual(transfer_url(candidate,"manifest.json"), WEFTALE_DEFAULT_TRANSFER+"/manifest.json")
-        self.assertEqual(pages_base(self.project),"https://weftale.cbnv.me/central-docs-transfer/v1")
+        legacy=dict(self.project); legacy.pop("transfer_base",None); legacy["transfer_origin"]="https://weftale.cbnv.me"
+        self.assertEqual(pages_base(legacy),"https://weftale.cbnv.me/central-docs-transfer/v1")
         for bad in ("https://cybernova2333.github.io/other/central-docs-transfer/v1",
                     WEFTALE_DEFAULT_TRANSFER+"/", WEFTALE_DEFAULT_TRANSFER+"?x=1",
                     "https://cybernova2333.github.io.evil.test/weftale/central-docs-transfer/v1"):

@@ -53,3 +53,5 @@ python3 scripts/assemble.py --reconcile --force
     python3 scripts/check_weftale_transfer.py
 
 检查工具只读，要求默认 Pages 地址直接返回与线上完全相同的快照清单、序号、SHA-256、归档字节及页面边界；失败不得切换清单。确认通过后将 Weftale 的 transfer_origin 替换为 transfer_base（固定默认项目 Pages 归档地址），发布中央站，并同步更新来源 CI 的固定工具 SHA、将独立 Pages 产物收窄为文档归档通道，再验证一次真正的自动通知与线上回执。旧域名不设文档重定向。迁移期间如源暂不可用，中央发布失败并保留上次有效站点，不绕过校验。
+
+切换完成后，来源 CI 以 `pages_transfer.py stage --folder central-snapshot --site central-transfer-pages --transfer-only` 生成独立产物。输出必须为新目录，仅包含固定入口、`.nojekyll`、已验证归档与清单；不重复部署完整文档、不复制 `CNAME`。旧版工具调用仍保留兼容。
