@@ -27,7 +27,13 @@
         "en": "Local agent security and approval platform"
       },
       "category": "development",
-      "public": true
+      "public": true,
+      "demoUrl": "https://loomward.cbnv.me/",
+      "demoMode": "playground",
+      "demoLabel": {
+        "zh": "公开只读控制台演示",
+        "en": "Read-only console demo"
+      }
     },
     {
       "slug": "pagehaven",
@@ -41,7 +47,9 @@
         "en": "Static manga library, reader and dialogue search"
       },
       "category": "media",
-      "public": true
+      "public": true,
+      "demoUrl": "https://pagehaven.cbnv.me/",
+      "demoMode": "native"
     },
     {
       "slug": "weftale",
@@ -57,7 +65,13 @@
       "category": "media",
       "public": false,
       "transport": "pages",
-      "transfer_origin": "https://weftale.cbnv.me"
+      "transfer_origin": "https://weftale.cbnv.me",
+      "demoUrl": "https://weftale.cbnv.me/",
+      "demoMode": "native",
+      "demoLabel": {
+        "zh": "网页预览：编辑器与运行时",
+        "en": "Web preview: editor and runtime"
+      }
     },
     {
       "slug": "ppsspw",
@@ -71,7 +85,9 @@
         "en": "Browser PSP emulator and runtime"
       },
       "category": "media",
-      "public": true
+      "public": true,
+      "demoUrl": "https://ppsspw.cbnv.me/",
+      "demoMode": "native"
     },
     {
       "slug": "pvsspw",
@@ -85,7 +101,9 @@
         "en": "Browser PS Vita emulator and benchmarking workbench"
       },
       "category": "media",
-      "public": true
+      "public": true,
+      "demoUrl": "https://pvsspw.cbnv.me/",
+      "demoMode": "native"
     },
     {
       "slug": "frameflow",
@@ -99,7 +117,9 @@
         "en": "Real-time frame interpolation and super-resolution"
       },
       "category": "media",
-      "public": true
+      "public": true,
+      "demoUrl": "https://frameflow.cbnv.me/",
+      "demoMode": "playground"
     },
     {
       "slug": "modelbridge",

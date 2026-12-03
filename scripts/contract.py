@@ -79,11 +79,18 @@ def registry(path):
     result={}
     for p in data["projects"]:
         fields={"slug","repository","name","summary","category","public"}
-        require(set(p) in (fields,fields|{"transport","transfer_origin"},fields|{"transport","transfer_base"}),"invalid project fields")
+        presentation={"demoUrl","demoMode","demoLabel"}
+        source_fields=set(p)-presentation
+        require(source_fields in (fields,fields|{"transport","transfer_origin"},fields|{"transport","transfer_base"}),"invalid project fields")
         s=check_slug(p["slug"]);require(s not in result,"duplicate slug")
         require(p["repository"]==f"CyberNova2333/{s}","repository mismatch")
+        if set(p)&presentation:
+            require(p.get("demoMode") in {"native","playground","sandbox"} and p.get("demoUrl")==f"https://{s}.cbnv.me/","invalid experience entry")
+            if "demoLabel" in p:
+                label=p["demoLabel"]
+                require(isinstance(label,dict) and set(label)=={"zh","en"} and all(isinstance(v,str) and 0<len(v)<=100 for v in label.values()),"invalid experience label")
         if p["public"] is True:
-            require(set(p)==fields,"public source transport mismatch")
+            require(source_fields==fields,"public source transport mismatch")
         else:
             require(p["public"] is False and s=="weftale" and p.get("transport")=="pages","unapproved private source transport")
             pages_base(p)

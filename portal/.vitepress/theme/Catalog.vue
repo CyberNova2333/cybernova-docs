@@ -25,6 +25,14 @@ const filtered = computed(() => {
 })
 // The built-in card renders title/details as HTML; treat registry values as text.
 const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+const demoLabels: Record<string, { zh: string; en: string }> = {
+  native: { zh: '在线体验', en: 'Try online' },
+  playground: { zh: '功能体验', en: 'Open playground' },
+  sandbox: { zh: '沙盒演示', en: 'Open sandbox' },
+}
+const demoLabel = (project: { demoMode?: string; demoLabel?: { zh: string; en: string } }) =>
+  (project.demoLabel ?? demoLabels[project.demoMode ?? ''])?.[language.value] ?? ''
 </script>
 
 <template>
@@ -39,16 +47,24 @@ const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;'
     <section v-for="group in filtered" :key="group.id" class="catalog-group">
       <h3>{{ group[language] }}</h3>
       <div class="catalog-grid">
-        <VPFeature
-          v-for="p in group.projects"
-          :key="p.slug"
-          class="catalog-project"
-          :title="escape(p.name[language])"
-          :details="escape(p.summary[language])"
-          :link="'/' + p.slug + '/' + (english ? 'en/' : '')"
-          :link-text="english ? 'Read docs' : '阅读文档'"
-          target="_self"
-        />
+        <article v-for="p in group.projects" :key="p.slug" class="catalog-project">
+          <VPFeature
+            class="catalog-docs"
+            :title="escape(p.name[language])"
+            :details="escape(p.summary[language])"
+            :link="'/' + p.slug + '/' + (english ? 'en/' : '')"
+            :link-text="english ? 'Read docs' : '阅读文档'"
+            target="_self"
+          />
+          <div v-if="p.demoUrl" class="catalog-experience">
+            <a
+              :href="p.demoUrl"
+              :aria-label="p.name[language] + ' · ' + demoLabel(p)"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ demoLabel(p) }} <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
       </div>
     </section>
     <p v-if="!filtered.length" role="status">{{ english ? 'No matching projects.' : '没有匹配的项目。' }}</p>
@@ -65,7 +81,12 @@ const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;'
 .catalog-group { margin: 24px 0 30px; }
 .catalog-group h3 { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: var(--vp-c-text-2); }
 .catalog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.catalog-project { min-width: 0; }
+.catalog-project { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--vp-c-bg-soft); border-radius: 12px; background: var(--vp-c-bg-soft); }
+:deep(.catalog-docs) { flex: 1; border: 0; border-radius: 0; background: transparent; }
+.catalog-experience { padding: 0 24px 20px; }
+.catalog-experience a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; color: var(--vp-c-brand-1); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.catalog-experience a:hover { color: var(--vp-c-brand-2); }
+.catalog-experience a:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 4px; border-radius: 2px; }
 :deep(.VPFeature .title) { margin: 0; padding: 0; border: 0; font-size: 1rem; line-height: 1.5; letter-spacing: normal; }
 :deep(.VPFeature .title::after), :deep(.VPFeature .title::before) { display: none; }
 :deep(.VPFeature .details) { margin: 0; padding-top: .5rem; font-size: .875rem; line-height: 1.7142857; }
