@@ -73,6 +73,16 @@ def pages_base(project):
     require(project.get("transfer_origin")=="https://weftale.cbnv.me","unapproved Pages origin")
     return WEFTALE_LEGACY_TRANSFER
 
+def repository_is_private(project):
+    """Expected GitHub API visibility, independent of the approved archive format."""
+    if "repository_visibility" not in project:
+        return not project["public"]
+    require(project["slug"] == "weftale" and project["public"] is False and project.get("transport") == "pages",
+            "repository_visibility is reserved for the approved Weftale Pages transfer")
+    visibility = project["repository_visibility"]
+    require(visibility in ("private", "public"), "invalid repository_visibility")
+    return visibility == "private"
+
 def registry(path):
     data=load_json(path)
     require(set(data)=={"schema","projects"} and data["schema"]==1 and isinstance(data["projects"],list),"invalid registry")
@@ -80,7 +90,7 @@ def registry(path):
     for p in data["projects"]:
         fields={"slug","repository","name","summary","category","public"}
         presentation={"demoUrl","demoMode","demoLabel"}
-        source_fields=set(p)-presentation
+        source_fields=set(p)-presentation-{"repository_visibility"}
         require(source_fields in (fields,fields|{"transport","transfer_origin"},fields|{"transport","transfer_base"}),"invalid project fields")
         s=check_slug(p["slug"]);require(s not in result,"duplicate slug")
         require(p["repository"]==f"CyberNova2333/{s}","repository mismatch")
@@ -92,8 +102,9 @@ def registry(path):
         if p["public"] is True:
             require(source_fields==fields,"public source transport mismatch")
         else:
-            require(p["public"] is False and s=="weftale" and p.get("transport")=="pages","unapproved private source transport")
+            require(p["public"] is False and s=="weftale" and p.get("transport")=="pages","unapproved restricted source transport")
             pages_base(p)
+        repository_is_private(p)
         for k in ("name","summary"):
             require(set(p[k])=={"zh","en"} and all(isinstance(v,str) and 0<len(v)<=400 for v in p[k].values()),"invalid translation")
         require(p["category"] in {"development","media","infrastructure","systems"},"invalid category")

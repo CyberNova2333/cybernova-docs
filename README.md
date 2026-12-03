@@ -17,7 +17,7 @@ CyberNova 项目的统一静态文档发布中心（https://docs.cbnv.me/）。�
 
 中央目录始终保留各项目的中英文文档入口。经核实并获准的网页体验在同一项目卡片中单独展示，由 `manifests/projects.json` 的 `demoUrl` 与 `demoMode` 显式登记；不会根据旧首页域名自动推断。URL 只能是对应项目的 HTTPS 根域，模式采用已有的 `native`、`playground` 或 `sandbox`。需要说明预览范围时，可提供中英文 `demoLabel`。
 
-当前登记 PageHaven、PPSSPW、PVSSPW、FrameFlow、Weftale 和 LoomWard。LoomWard 入口明确标为公开只读控制台演示，不连接访客的本机服务。Weftale 入口明确标为编辑器与运行时的网页预览，仍保留获准私有文档来源的身份；入口登记不改变项目公开状态、来源权限或快照传输。没有体验登记的后端项目、系统工具仍只显示文档入口。中央不托管应用文件、不启动后端，也不改变任何来源快照。
+当前登记 PageHaven、PPSSPW、PVSSPW、FrameFlow、Weftale 和 LoomWard。LoomWard 入口明确标为公开只读控制台演示，不连接访客的本机服务。Weftale 入口明确标为编辑器与运行时的网页预览，其文档继续使用获批的 Pages 归档通道；入口登记不改变项目公开状态、来源权限或快照传输。没有体验登记的后端项目、系统工具仍只显示文档入口。中央不托管应用文件、不启动后端，也不改变任何来源快照。
 
 ## 一次性事件凭据配置
 
@@ -64,11 +64,11 @@ python3 scripts/assemble.py --selection .build/selection.json
 
 原创文档内容 CC BY-SA 4.0；中央原创基础设施 MIT。复用的共享主题保留原有 AGPLv3 及适用附加条款，字体和 Anime.js 等第三方资产继续遵循原许可。见 [LICENSE.md](LICENSE.md) 和 [ASSETS_LICENSES.md](ASSETS_LICENSES.md)。
 
-完整发布清单为 `/snapshots-v2.json`；`/snapshots.json` 保留原十个公开项目的兼容回执，避免已固定 SHA 的来源通知器因新增私有来源而失败。Weftale 首期种子仅含编译后的公开文档与文档专属许可说明，不包含私有仓库源码和完整内部资产清单。
+完整发布清单为 `/snapshots-v2.json`；`/snapshots.json` 保留原十个公开项目的兼容回执，避免已固定 SHA 的来源通知器因新增受限归档来源而失败。Weftale 首期种子仅含编译后的公开文档与文档专属许可说明，源码和完整内部资产清单留在来源项目。
 
-## 私有来源与公共构建复用
+## 归档类别与仓库可见性
 
-公共来源发布流程与获准的私有文档来源共用 `compile-snapshot.yml`：在只读 Runner 中隔离导出、构建、校验并生成相同的 ZIP 工件。公共来源继续使用 Release Assets；私有来源仅使用现有固定 Pages 归档通道，不为中央站授予私有仓库读取权限。私有来源在独立 Runner 中重新校验 ZIP 后再生成最小 Pages 产物，且继续使用原发布序号及中央回执检查。保持现有域名绑定，未来体验站如需共用该 Pages 项目，必须由唯一的部署流程同时生成体验产物与固定归档路径；不能用两个相互覆盖的 Pages 部署。无需提前切换域名，也不增加任何依赖或权限。
+各来源共用 `compile-snapshot.yml`，在只读 Runner 中隔离导出、构建和校验 ZIP。清单中 `public: true` 的项目必须来自公开仓库，通过 Release Assets 发布。Weftale 的 `public: false` 和 `transport: pages` 限定了可移交的文档产物及其固定地址。只有该条目可用 `repository_visibility` 独立登记仓库可见性，当前填 `public`，旧清单省略时按 `private` 核对。来源导出和部署前均校验 GitHub 返回的仓库身份、可见性、默认分支和 main 提交历史。Weftale 在独立 Runner 中重新校验 ZIP，再按递增序号移交并核对中央回执。保持现有域名绑定，未来体验站如需共用该 Pages 项目，必须由唯一的部署流程同时生成体验产物与固定归档路径；不能用两个相互覆盖的 Pages 部署。无需提前切换域名，也不增加任何依赖或权限。
 
 ## 可选的独立文档移交通道切换门禁（本轮不执行）
 

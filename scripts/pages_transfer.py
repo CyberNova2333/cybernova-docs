@@ -15,26 +15,26 @@ def source_identity():
     projects=registry(ROOT/"manifests/projects.json")
     project=projects["weftale"]
     require(os.environ.get("GITHUB_REPOSITORY")==project["repository"],"unapproved transfer producer")
-    require(os.environ.get("GITHUB_REF")=="refs/heads/main","private transfer requires main")
+    require(os.environ.get("GITHUB_REF")=="refs/heads/main","Pages transfer requires main")
     commit=os.environ["GITHUB_SHA"]
     require(SHA.fullmatch(commit),"invalid producer commit")
     raw=os.environ["GITHUB_RUN_NUMBER"]
     require(raw.isdecimal() and 0<int(raw)<2**53,"invalid producer sequence")
     return projects,project,commit,int(raw)
 
-def check_advance(repo, seed, prior, commit, sequence):
+def check_advance(repo, seed, prior, commit, sequence, *, private):
     require(ancestor(repo,seed,commit),"source precedes initial approved snapshot")
-    require(ancestor(repo,commit,source_main(repo,private=True)),"source no longer on private main")
+    require(ancestor(repo,commit,source_main(repo,private=private)),"source no longer on approved main")
     if prior is not None:
         require(sequence>prior["sequence"],"stale or repeated transfer run; start a new workflow run")
-        require(ancestor(repo,prior["commit"],commit),"private source history diverged or went backwards")
+        require(ancestor(repo,prior["commit"],commit),"Pages source history diverged or went backwards")
 
 def guard():
     projects,project,commit,sequence=source_identity()
     seed=lockfile(ROOT/"manifests/snapshots.json",projects)["weftale"]["commit"]
     prior=read_pages_pointer(project,projects,missing=True)
-    check_advance(project["repository"],seed,prior,commit,sequence)
-    print("Private source ancestry and transfer generation verified")
+    check_advance(project["repository"],seed,prior,commit,sequence,private=repository_is_private(project))
+    print("Pages source ancestry and transfer generation verified")
 
 def verify_transfer(folder):
     projects,project,commit,sequence=source_identity()

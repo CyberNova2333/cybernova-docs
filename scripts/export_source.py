@@ -12,7 +12,8 @@ def main():
     slug=x.repository.rsplit("/",1)[-1]
     projects=registry(ROOT/"manifests/projects.json")
     require(slug in projects and projects[slug]["repository"]==x.repository and SHA.fullmatch(x.commit),"unapproved producer")
-    require(ancestor(x.repository,x.commit,source_main(x.repository,private=projects[slug].get("transport")=="pages")),"producer is not on approved main")
+    main_head = source_main(x.repository, private=repository_is_private(projects[slug]))
+    require(ancestor(x.repository, x.commit, main_head), "producer is not on approved main")
     def git(*args):return subprocess.check_output(["git","-C",str(x.checkout),*args],text=True,timeout=60).strip()
     require(git("rev-parse","HEAD")==x.commit,"checkout does not match source SHA")
     require(not x.output.exists(),"output directory already exists")

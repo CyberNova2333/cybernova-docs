@@ -64,6 +64,7 @@
       },
       "category": "media",
       "public": false,
+      "repository_visibility": "public",
       "transport": "pages",
       "transfer_origin": "https://weftale.cbnv.me",
       "demoUrl": "https://weftale.cbnv.me/",

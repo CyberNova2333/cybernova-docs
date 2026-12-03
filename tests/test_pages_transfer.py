@@ -24,11 +24,13 @@ class TransferTests(unittest.TestCase):
         for name in ("../x.zip","https://example.test/x.zip","foo/bar.zip","x.json"):
             with self.assertRaises(ValueError):transfer_url(project,name)
         with self.assertRaises(ValueError):transfer_url(dict(project,transfer_origin="https://example.test"),"manifest.json")
-    def test_private_ancestry_gate(self):
-        with patch("pages_transfer.source_main",return_value="head"),patch("pages_transfer.ancestor",side_effect=lambda repo,a,b: (a,b) in {("seed","next"),("next","head"),("prior","next")}):
-            check_advance("repo","seed",{"sequence":9,"commit":"prior"},"next",10)
-            with self.assertRaises(ValueError):check_advance("repo","seed",{"sequence":10,"commit":"prior"},"next",10)
-            with self.assertRaises(ValueError):check_advance("repo","seed",{"sequence":9,"commit":"diverged"},"next",10)
+    def test_pages_ancestry_gate(self):
+        with patch("pages_transfer.source_main",return_value="head") as source_main,patch("pages_transfer.ancestor",side_effect=lambda repo,a,b: (a,b) in {("seed","next"),("next","head"),("prior","next")}):
+            check_advance("repo","seed",{"sequence":9,"commit":"prior"},"next",10,private=True)
+            source_main.assert_called_once_with("repo", private=True)
+            with self.assertRaises(ValueError):check_advance("repo","unknown-seed",None,"next",10,private=True)
+            with self.assertRaises(ValueError):check_advance("repo","seed",{"sequence":10,"commit":"prior"},"next",10,private=True)
+            with self.assertRaises(ValueError):check_advance("repo","seed",{"sequence":9,"commit":"diverged"},"next",10,private=True)
     def test_transfer_only_staging(self):
         root=Path(__file__).resolve().parents[1]
         projects=registry(root/"manifests/projects.json"); project=projects["weftale"]
