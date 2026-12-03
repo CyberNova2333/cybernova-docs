@@ -1,9 +1,28 @@
 <!-- SPDX-License-Identifier: MIT -->
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useData } from 'vitepress'
 import VPFeature from 'vitepress/dist/client/theme-default/components/VPFeature.vue'
 import registry from '../../../manifests/projects.json'
+import { publicationState, readPublishedReceipt } from './publication.mjs'
+
+type SnapshotIdentity = { slug: string; sourceCommit: string; snapshotSha256: string; adapterSha256: string; archiveBytes: number; storage: string; sequence?: number }
+declare const __DOCS_PUBLICATION__: { schema: number; centralRevision: string; projects: SnapshotIdentity[] }
+const publication = __DOCS_PUBLICATION__
+const receipt = ref<any>(null)
+const identities = new Map(publication.projects.map(project => [project.slug, project]))
+const identity = (slug: string) => identities.get(slug)!
+const versionState = (slug: string) => publicationState(identity(slug), receipt.value)
+const states: Record<string, { zh: string; en: string }> = {
+  current: { zh: '与已公布快照一致', en: 'Matches the published snapshot' },
+  changed: { zh: '已公布快照有变化，请重新载入', en: 'Published snapshot changed; reload this page' },
+  missing: { zh: '缺少已公布版本记录', en: 'Published version record missing' },
+  unknown: { zh: '暂时无法核对版本', en: 'Version cannot currently be verified' },
+}
+onMounted(async () => {
+  try { receipt.value = await readPublishedReceipt(publication) }
+  catch { receipt.value = null }
+})
 
 const { lang } = useData()
 const english = computed(() => lang.value.startsWith('en'))
@@ -44,6 +63,15 @@ const demoLabel = (project: { demoMode?: string; demoLabel?: { zh: string; en: s
         <input id="project-query" v-model="query" type="search" :placeholder="english ? 'Name or keyword' : '项目名称或关键词'" autocomplete="off" />
       </label>
     </div>
+    <p class="catalog-validation" aria-live="polite">
+      <template v-if="receipt">
+        {{ english ? 'Last aggregate validation (UTC): ' : '上次聚合校验（UTC）：' }}
+        <time :datetime="receipt.verifiedAt">{{ receipt.verifiedAt.replace('T', ' ').replace('Z', '') }}</time>
+      </template>
+      <template v-else>{{ english ? 'Published version records cannot currently be verified.' : '已公布版本记录暂时无法核对。' }}</template>
+      <a href="/validation-receipt.json">{{ english ? 'Validation receipt' : '查看校验回执' }}</a>
+    </p>
+    <noscript><p class="catalog-validation">{{ english ? 'Enable JavaScript to compare published snapshots. The document links remain available.' : '启用 JavaScript 可联网比较已公布快照；文档链接仍可直接阅读。' }}</p></noscript>
     <section v-for="group in filtered" :key="group.id" class="catalog-group">
       <h3>{{ group[language] }}</h3>
       <div class="catalog-grid">
@@ -56,6 +84,10 @@ const demoLabel = (project: { demoMode?: string; demoLabel?: { zh: string; en: s
             :link-text="english ? 'Read docs' : '阅读文档'"
             target="_self"
           />
+          <div class="catalog-version" :data-publication-state="versionState(p.slug)">
+            <p>{{ english ? 'Page snapshot: ' : '本页文档快照：' }}<code :title="identity(p.slug).sourceCommit">{{ identity(p.slug).sourceCommit.slice(0, 12) }}</code><span v-if="identity(p.slug).sequence"> · #{{ identity(p.slug).sequence }}</span></p>
+            <p>{{ states[versionState(p.slug)][language] }}</p>
+          </div>
           <div v-if="p.demoUrl" class="catalog-experience">
             <a
               :href="p.demoUrl"
@@ -78,6 +110,12 @@ const demoLabel = (project: { demoMode?: string; demoLabel?: { zh: string; en: s
 .catalog-search { display: flex; align-items: center; gap: 12px; font-size: 14px; }
 .catalog-search input { background: var(--vp-c-bg-alt); color: var(--vp-c-text-1); border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 9px 12px; width: min(260px, 45vw); }
 .catalog-search input:focus-visible, :deep(.VPFeature:focus-visible) { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
+.catalog-validation { margin: 0 0 18px; color: var(--vp-c-text-2); font-size: 13px; line-height: 1.7; }
+.catalog-validation a { margin-left: 10px; color: var(--vp-c-brand-1); text-decoration: underline; }
+.catalog-version { padding: 0 24px 16px; color: var(--vp-c-text-2); font-size: 12px; line-height: 1.6; }
+.catalog-version p { margin: 0; overflow-wrap: anywhere; }
+.catalog-version code { font-size: inherit; }
+.catalog-version[data-publication-state="changed"], .catalog-version[data-publication-state="missing"] { color: var(--vp-c-warning-1); }
 .catalog-group { margin: 24px 0 30px; }
 .catalog-group h3 { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: var(--vp-c-text-2); }
 .catalog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }

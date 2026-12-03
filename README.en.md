@@ -14,6 +14,16 @@ The central catalog keeps each project's Chinese and English documentation links
 
 PageHaven, PPSSPW, PVSSPW, FrameFlow, Weftale, and LoomWard are registered. LoomWard is explicitly labeled as a read-only console demo and does not connect to the visitor’s local service. Weftale is explicitly labeled as a web preview of the editor and runtime and remains an approved private documentation source. Experience links do not change project visibility, source permissions, or snapshot transport. Backend projects and system tools without a registered experience keep documentation-only cards. The central site does not host application files or start backends.
 
+## Aggregate validation and catalog versions
+
+Each card shows the exact source commit selected for the built page, plus the Pages transfer sequence where applicable. The portal and assembler use the same selection, and assembly rejects a mismatch before replacing any published output.
+
+Only after every selected snapshot passes provenance, size, SHA-256, archive, licensing and local-link validation does assembly write `validation-receipt.json`. Its UTC timestamp means the last successful aggregate validation, not the source project’s last update. The receipt binds the selected identities and the exact bytes of `snapshots-v2.json`; the existing manifest contract remains unchanged.
+
+The browser compares those two fixed same-origin records with an 8-second total timeout and a 64 KiB limit per response. Cards distinguish matching snapshots, changed published identities, missing records and records that cannot be verified. No age-based expiry or unpublished upstream state is inferred. Static source versions and document links remain usable without JavaScript.
+
+For current-publication checks, create the plan with `python3 scripts/assemble.py --reconcile --plan-only --force`, build the portal with `DOCS_SELECTION=.build/selection.json`, and assemble with `--selection .build/selection.json`. Rebuild the portal whenever the selection changes. The complete commands and Python/Node test gates are in the Chinese maintenance guide above; a seed-only offline build is a separate check and requires the full corresponding cache.
+
 ### Weftale transfer cutover
 
 The existing private-source Pages transfer remains active. The central reader supports an explicitly allowlisted alternative at the default project Pages path without expanding App permissions. After the replacement hosting and DNS ownership are ready, move the old domain binding safely and run `python3 scripts/check_weftale_transfer.py`. The candidate must serve the identical live manifest and verified archive directly (no redirect). Only then change the registry to `transfer_base`, update the pinned source publisher, and verify an automatic event and receipt. Only an explicitly selected cutover changes the approved transfer source; sharing the existing Pages origin with the approved experience does not require a cutover. A failed migration leaves the previous central Pages publication intact.

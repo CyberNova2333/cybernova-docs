@@ -11,7 +11,7 @@ CyberNova 项目的统一静态文档发布中心（https://docs.cbnv.me/）。�
 - 中央 CI 串行组装每个项目的独立路径与统一入口；无变化跳过 Pages 部署。无跨仓写入、无需共享 PAT。生成文件不进入 Git 历史。
 - 任一已选快照校验失败，整个发布失败，已发布 Pages 不受影响。自动构建失败不会替换上次有效源指针。通知失败会重试；收到线上来源提交确认才视为送达。超时可重跑失败的通知作业，无需重建快照。
 - 公开站点共享 Origin，仅允许可信文档代码；不发布 Service Worker、登录系统、密钥或私有源码。私有来源必须另行批准公开范围与设计权限，不自动加入。Weftale 已获批准的文档构建产物通过其现有公开 Pages 的 `/central-docs-transfer/v1/` 专用通道移交，中央不读取私有仓库。来源侧验证 main 祖先关系与递增运行序号，中央核验固定 HTTPS 地址、文件尺寸、SHA-256 和序号；通知仍由已配置的专用 App 发出。体验站复用原域名时，由唯一的 Pages 部署同时生成体验产物与固定归档路径；只有明确选择独立移交通道时才执行下文的切换门禁。
-- 旧站不配置重定向；旧域名停用与 Demo 切换仍独立进行。
+- 中央不为任意旧域名自动配置重定向；来源项目获准的旧文档入口兼容由各自完整发布产物负责。旧域名停用与 Demo 切换仍独立进行。
 
 ## 文档与网页体验入口
 
@@ -29,18 +29,36 @@ CyberNova 项目的统一静态文档发布中心（https://docs.cbnv.me/）。�
 
 普通 PR 不取得这些凭据。所有来源工作流固定中央可复用工作流的完整提交 SHA，内部检出同一工作流提交；升级中央构建协议需审查后更新来源引用。
 
+## 聚合校验记录与目录版本
+
+目录中的“本页文档快照”来自本次组装选定的精确来源提交，另列 Pages 移交序号（如适用）。构建时同一份 selection 同时生成页面常量和 `catalog-selection.json`；组装器逐字段比对两者，拒绝将不同选择的目录与项目正文混合发布。
+
+全部快照的来源、尺寸、SHA-256、归档路径、许可和站内链接校验通过后，组装器写入独立的 `validation-receipt.json`，记录真实 UTC 聚合校验时间、中央提交、完整来源身份及 `snapshots-v2.json` 原始字节摘要，再原子切换完整站点。该时间不是来源项目更新时间；既有严格快照清单格式保持不变，任何失败仍保留旧站。
+
+浏览器只在同源请求这两份公开记录，使用 8 秒总超时与每份 64 KiB 上限，拒绝重定向、未知格式、未知项目、无效身份、缺失或异常未来时间，以及摘要或两份记录身份不一致。卡片状态只表示本页选择与已公布快照一致、已公布身份变化、缺少记录或暂时无法核对。不会据年龄设置过期时间，也不推断尚未发布的上游状态。禁用 JavaScript 时仍可阅读静态来源提交、文档链接及回执链接，但不执行联网比较。
+
 ## 本地验证
 
+先运行不依赖网络的协议与目录状态测试：
+
 ```sh
-pnpm --dir portal install --frozen-lockfile
-pnpm --dir portal run docs:build
 python3 -m unittest discover -s tests -v
+node --test tests/test_publication.mjs
 python3 scripts/assemble.py --validate-only
-python3 scripts/assemble.py --offline
-python3 scripts/assemble.py --reconcile --force
 ```
 
-离线模式使用首期锁定快照，需要已下载缓存；联网 reconcile 使用 GitHub CLI 读取公开发布记录及线上清单。仅组装，不修改远端。
+对当前已公布版本生成一份选择，并让目录和组装器使用同一输入：
+
+```sh
+python3 scripts/assemble.py --reconcile --plan-only --force
+pnpm --dir portal install --frozen-lockfile --ignore-scripts
+DOCS_SELECTION=.build/selection.json pnpm --dir portal run docs:build
+python3 scripts/assemble.py --selection .build/selection.json
+```
+
+联网 reconcile 使用已授权 GitHub CLI 读取公开发布记录与线上清单。命令仅组装，不修改远端；已有完整缓存时，最后一步可追加 `--offline`。必须在 selection 更新后重新构建目录；默认种子构建不能直接配合另一份 reconcile 选择。
+
+若只验证首期锁定种子，可不设置 `DOCS_SELECTION` 构建目录，再运行 `python3 scripts/assemble.py --offline`，但需要这些种子的完整本地缓存。这不代表已核对当前线上发布。
 
 ## 许可
 

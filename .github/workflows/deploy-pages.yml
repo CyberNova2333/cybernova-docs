@@ -67,7 +67,10 @@ jobs:
           cache-dependency-path: portal/pnpm-lock.yaml
       - name: Build central VitePress portal
         if: steps.reconcile.outputs.changed == 'true'
+        env:
+          DOCS_SELECTION: .build/selection.json
         run: |
+          node --test tests/test_publication.mjs
           pnpm --dir portal install --frozen-lockfile --ignore-scripts
           pnpm --dir portal run docs:build
       - name: Assemble approved publication plan
