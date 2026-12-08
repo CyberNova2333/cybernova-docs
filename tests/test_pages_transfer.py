@@ -33,7 +33,9 @@ class TransferTests(unittest.TestCase):
             with self.assertRaises(ValueError):check_advance("repo","seed",{"sequence":9,"commit":"diverged"},"next",10,private=True)
     def test_transfer_only_staging(self):
         root=Path(__file__).resolve().parents[1]
-        projects=registry(root/"manifests/projects.json"); project=projects["weftale"]
+        projects=dict(registry(root/"manifests/projects.json"))
+        project={**projects["weftale"],"public":False,"repository_visibility":"public","transport":"pages","transfer_origin":"https://weftale.cbnv.me"}
+        projects["weftale"]=project
         commit="a"*40; adapter="b"*64
         with tempfile.TemporaryDirectory() as td:
             folder=Path(td)/"snapshot"; folder.mkdir(); archive=folder/"raw.zip"
@@ -66,12 +68,15 @@ class TransferTests(unittest.TestCase):
             self.assertEqual((legacy/"index.html").read_text(),"legacy")
     def test_private_storage_not_public_release(self):
         root=Path(__file__).resolve().parents[1]
-        projects=registry(root/"manifests/projects.json")
+        public_projects=registry(root/"manifests/projects.json")
+        restricted_projects={**public_projects,"weftale":{**public_projects["weftale"],"public":False,"repository_visibility":"public","transport":"pages","transfer_origin":"https://weftale.cbnv.me"}}
         from contract import asset_name
         c="a"*40;d="b"*64
         e={"slug":"weftale","repository":"CyberNova2333/weftale","commit":c,"sha256":d,"asset":asset_name("weftale",c,d),"bytes":10,"adapter_sha256":"c"*64,"storage":"pages","sequence":1}
-        self.assertEqual(validate_snapshot(e,projects,source=True),e)
-        with self.assertRaises(ValueError):validate_snapshot(dict(e,storage="source"),projects)
-        with self.assertRaises(ValueError):validate_snapshot(dict(e,sequence=True),projects)
+        self.assertEqual(validate_snapshot(e,restricted_projects,source=True),e)
+        with self.assertRaises(ValueError):validate_snapshot(dict(e,storage="source"),restricted_projects)
+        with self.assertRaises(ValueError):validate_snapshot(dict(e,sequence=True),restricted_projects)
+        self.assertEqual(validate_snapshot(e,public_projects,source=False),e)
+        with self.assertRaises(ValueError):validate_snapshot(e,public_projects,source=True)
 
 if __name__=="__main__":unittest.main()

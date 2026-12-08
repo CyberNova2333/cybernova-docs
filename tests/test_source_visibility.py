@@ -15,7 +15,14 @@ from contract import registry, repository_is_private
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECTS = registry(ROOT / "manifests/projects.json")
-WEFTALE = PROJECTS["weftale"]
+RESTRICTED_WEFTALE = {
+    **PROJECTS["weftale"],
+    "public": False,
+    "repository_visibility": "public",
+    "transport": "pages",
+    "transfer_origin": "https://weftale.cbnv.me",
+}
+WEFTALE = RESTRICTED_WEFTALE
 PUBLIC = PROJECTS["pagehaven"]
 COMMIT = "a" * 40
 HEAD = "b" * 40
@@ -30,6 +37,10 @@ def read_project(project):
 
 class SourceVisibilityTests(unittest.TestCase):
     def test_registry_visibility_is_separate_from_archive_category(self):
+        live_weftale = PROJECTS["weftale"]
+        self.assertIs(live_weftale["public"], True)
+        self.assertNotIn("repository_visibility", live_weftale)
+        self.assertNotIn("transport", live_weftale)
         self.assertIs(WEFTALE["public"], False)
         self.assertEqual(WEFTALE["repository_visibility"], "public")
         legacy = dict(WEFTALE)

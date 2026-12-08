@@ -21,7 +21,11 @@ def get_asset(entry,cache,offline):
         f=Path(td)/entry["asset"]
         if entry.get("storage")=="pages":
             from discovery import fetch_pages_archive
-            fetch_pages_archive(registry(ROOT/"manifests/projects.json")[entry["slug"]],entry,f)
+            project=registry(ROOT/"manifests/projects.json")[entry["slug"]]
+            if project.get("transport")!="pages":
+                require(entry["slug"]=="weftale","unexpected legacy pages archive")
+                project={**project,"transport":"pages","transfer_origin":"https://weftale.cbnv.me"}
+            fetch_pages_archive(project,entry,f)
         else:
             subprocess.run(["gh","release","download",RELEASE_TAG,"--repo",entry["repository"] if entry.get("storage")=="source" else REPO,"--pattern",entry["asset"],"--dir",td],check=True,timeout=120)
         require(f.is_file() and not f.is_symlink() and f.stat().st_size==entry["bytes"] and sha256(f)==entry["sha256"],"download integrity failure")

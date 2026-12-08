@@ -121,7 +121,8 @@ def validate_snapshot(entry, projects, *, expected_slug=None, source=False):
     require(s in projects and (expected_slug is None or s==expected_slug),"unapproved snapshot")
     require(p["repository"]==projects[s]["repository"],"repository mismatch")
     private=projects[s].get("transport")=="pages"
-    require(p["storage"] in ({"central","pages"} if private else {"central","source"}) and (not source or p["storage"]==("pages" if private else "source")),"invalid storage")
+    allowed={"central","pages"} if private else ({"central","source","pages"} if s=="weftale" else {"central","source"})
+    require(p["storage"] in allowed and (not source or p["storage"]==("pages" if private else "source")),"invalid storage")
     if p["storage"]=="pages":
         require(type(p.get("sequence")) is int and 0<p["sequence"]<2**53,"invalid Pages sequence")
     else:

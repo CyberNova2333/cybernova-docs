@@ -19,4 +19,11 @@ class SelectionTests(unittest.TestCase):
     def test_bootstrap_same_commit(self):
         seed={"storage":"central","commit":"a"}
         self.assertEqual(select(seed,{"storage":"source","commit":"a"},None),seed)
+    def test_pages_to_source_transition(self):
+        pages={"storage":"pages","commit":"a","sequence":125}
+        source={"storage":"source","commit":"a"}
+        newer={"storage":"source","commit":"b"}
+        self.assertEqual(select(pages,None,None),pages)
+        self.assertEqual(select(pages,source,None),source)
+        self.assertEqual(select(pages,newer,lambda a,b:"ahead"),newer)
 if __name__=="__main__":unittest.main()

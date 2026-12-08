@@ -14,8 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class CutoverTests(unittest.TestCase):
     def setUp(self):
-        self.projects = registry(ROOT / "manifests/projects.json")
-        self.project = self.projects["weftale"]
+        base_projects = registry(ROOT / "manifests/projects.json")
+        self.project = {**base_projects["weftale"], "public": False, "repository_visibility": "public", "transport": "pages", "transfer_origin": "https://weftale.cbnv.me"}
+        self.projects = {**base_projects, "weftale": self.project}
         self.current = {"storage":"pages","commit":"a"*40,"sequence":75,"asset":"archive.zip","sha256":"b"*64}
 
     def test_exact_alternate_base(self):
@@ -33,7 +34,7 @@ class CutoverTests(unittest.TestCase):
 
     def test_registry_accepts_only_explicit_private_transfer(self):
         data=json.loads((ROOT/"manifests/projects.json").read_text())
-        data["projects"]=[candidate_project(p) if p["slug"]=="weftale" else p for p in data["projects"]]
+        data["projects"]=[candidate_project(self.project) if p["slug"]=="weftale" else p for p in data["projects"]]
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/"projects.json"
             path.write_text(json.dumps(data))

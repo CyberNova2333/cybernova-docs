@@ -59,8 +59,7 @@ class ContractTests(unittest.TestCase):
         self.assertEqual({slug:p["demoMode"] for slug,p in projects.items() if "demoUrl" in p},expected)
         for slug,mode in expected.items():
             self.assertEqual(projects[slug]["demoUrl"],f"https://{slug}.cbnv.me/")
-        self.assertFalse(projects["weftale"]["public"])
-        self.assertEqual(pages_base(projects["weftale"]),WEFTALE_LEGACY_TRANSFER)
+        self.assertTrue(projects["weftale"]["public"])
         self.assertEqual(projects["weftale"]["demoLabel"],{"zh":"网页预览：编辑器与运行时","en":"Web preview: editor and runtime"})
         self.assertEqual(projects["loomward"]["demoLabel"],{"zh":"公开只读控制台演示","en":"Read-only console demo"})
         self.assertNotIn("trust-weftale",projects)

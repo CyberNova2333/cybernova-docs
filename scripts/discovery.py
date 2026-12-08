@@ -140,12 +140,14 @@ def normalize_lock(data,projects):
 def select(previous, candidate, compare):
     """Select only an advancing source pointer; a stale pointer never replaces published bytes."""
     if candidate is None:
-        require(previous["storage"]=="central","published source pointer disappeared")
+        require(previous["storage"] in {"central","pages"},"published source pointer disappeared")
         return previous
     if candidate["commit"]==previous["commit"]:
         if previous["storage"]=="source":
             require(candidate==previous,"snapshot changed for an already published commit")
             return previous
+        if previous["storage"]=="pages":
+            return candidate
         # Bootstrap may have used a different adapter or environment; retain bootstrap until an advancing source commit.
         return previous
     rel=compare(previous["commit"],candidate["commit"])
@@ -175,6 +177,8 @@ def reconcile(projects, seeds, previous):
         if selected["storage"]=="source":
             require(release is not None,"source release vanished")
             verify_asset(repo,release,selected)
+        elif selected["storage"]=="pages":
+            require(slug=="weftale" and selected==prior,"unexpected legacy pages snapshot")
         else:
             require(selected==seeds[slug],"unrecognized bootstrap snapshot")
         return slug,selected

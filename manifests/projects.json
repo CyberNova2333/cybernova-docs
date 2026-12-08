@@ -63,10 +63,7 @@
         "en": "Universal ADV framework for web and Tauri"
       },
       "category": "media",
-      "public": false,
-      "repository_visibility": "public",
-      "transport": "pages",
-      "transfer_origin": "https://weftale.cbnv.me",
+      "public": true,
       "demoUrl": "https://weftale.cbnv.me/",
       "demoMode": "native",
       "demoLabel": {
