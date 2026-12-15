@@ -72,6 +72,20 @@
       }
     },
     {
+      "slug": "weftale-spec",
+      "repository": "CyberNova2333/weftale-spec",
+      "name": {
+        "zh": "Weftale Spec · 织叙规范",
+        "en": "Weftale Spec"
+      },
+      "summary": {
+        "zh": "Weftale 五域架构总纲、JSON Schema、ADR 与跨仓黄金测试向量",
+        "en": "Weftale five-domain architecture, JSON Schemas, ADRs and conformance vectors"
+      },
+      "category": "media",
+      "public": true
+    },
+    {
       "slug": "ppsspw",
       "repository": "CyberNova2333/ppsspw",
       "name": {

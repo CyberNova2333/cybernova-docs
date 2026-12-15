@@ -18,7 +18,7 @@ def main():
     require(git("rev-parse","HEAD")==x.commit,"checkout does not match source SHA")
     require(not x.output.exists(),"output directory already exists")
     names=git("ls-tree","--name-only",x.commit).splitlines()
-    paths=[n for n in names if n in {"docs-site","docs","repo-docs","LICENSES","licenses","ASSETS_LICENSES.md","README.md","README.en.md","meta.json","THIRD_PARTY_NOTICES.md","THIRD-PARTY-NOTICES.md"} or n.startswith("LICENSE")]
+    paths=[n for n in names if n in {"docs-site","docs","repo-docs","schemas","LICENSES","licenses","ASSETS_LICENSES.md","README.md","README.en.md","meta.json","THIRD_PARTY_NOTICES.md","THIRD-PARTY-NOTICES.md"} or n.startswith("LICENSE")]
     if projects[slug].get("transport")=="pages":
         paths=[n for n in paths if n in {"docs-site","repo-docs","ASSETS_LICENSES.md","LICENSES","licenses"} or n.startswith("LICENSE")]
     require("docs-site" in paths and "ASSETS_LICENSES.md" in paths,"incomplete source")

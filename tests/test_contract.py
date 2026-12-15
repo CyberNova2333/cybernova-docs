@@ -63,12 +63,12 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(projects["weftale"]["demoLabel"],{"zh":"网页预览：编辑器与运行时","en":"Web preview: editor and runtime"})
         self.assertEqual(projects["loomward"]["demoLabel"],{"zh":"公开只读控制台演示","en":"Read-only console demo"})
         self.assertNotIn("trust-weftale",projects)
-        for slug in ("cloudforge","modelbridge","astrbot-resource-monitor","anabranch-core","mumu-resukisu"):
+        for slug in ("weftale-spec","cloudforge","modelbridge","astrbot-resource-monitor","anabranch-core","mumu-resukisu"):
             self.assertNotIn("demoUrl",projects[slug])
     def test_experience_fields_are_optional_for_existing_sources(self):
         projects=load_json(Path(__file__).resolve().parents[1]/"manifests/projects.json")["projects"]
         original=[{k:v for k,v in p.items() if k not in {"demoUrl","demoMode","demoLabel"}} for p in projects]
-        self.assertEqual(len(self.read_registry_fixture(original)),11)
+        self.assertEqual(len(self.read_registry_fixture(original)),12)
     def test_experience_url_and_mode_are_a_strict_pair(self):
         source={"slug":"pagehaven","repository":"CyberNova2333/pagehaven","name":{"zh":"页间","en":"PageHaven"},"summary":{"zh":"静态阅读器","en":"Static reader"},"category":"media","public":True}
         for mode in ("native","playground","sandbox"):
@@ -98,4 +98,17 @@ class ContractTests(unittest.TestCase):
             with self.subTest(label=label),self.assertRaises(ValueError):
                 self.read_registry_fixture([{**source,"demoLabel":label}])
         self.assertIn("demoLabel",self.read_registry_fixture([{**source,"demoLabel":{"zh":"在线体验","en":"Try online"}}])["pagehaven"])
+    def test_prepare_allows_missing_api_explorer_for_spec_sites(self):
+        import prepare
+        with tempfile.TemporaryDirectory() as td:
+            src=Path(td)/"export"
+            vp=src/"docs-site/.vitepress"
+            vp.mkdir(parents=True)
+            cfg=vp/"config.mts"
+            cfg.write_text("export default { head: [['link', { rel: 'icon', href: '/favicon.svg' }]] }\n",encoding="utf-8")
+            commit="a"*40
+            prepare.prepare(src,"weftale-spec",commit)
+            self.assertIn("/weftale-spec/favicon.svg",cfg.read_text(encoding="utf-8"))
+            record=load_json(src/".central-docs-build.json")
+            self.assertEqual([c["path"] for c in record["changes"]],["docs-site/.vitepress/config.mts"])
 if __name__=="__main__":unittest.main()

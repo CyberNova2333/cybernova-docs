@@ -158,7 +158,7 @@ def select(previous, candidate, compare):
 def reconcile(projects, seeds, previous):
     # Initial seed is the previously reviewed immutable bootstrap, never a fallback after newer publication.
     missing=set(projects)-set(previous)
-    require(set(previous)<=set(projects) and all(projects[s].get("transport")=="pages" and s in seeds for s in missing),"live project set differs from approved registry; explicit migration required")
+    require(set(previous)<=set(projects) and all((projects[s].get("transport")=="pages" and s in seeds) or (projects[s].get("public") is True and projects[s].get("transport")!="pages") for s in missing),"live project set differs from approved registry; explicit migration required")
     def resolve(item):
         slug,p=item
         repo=p["repository"]
@@ -167,6 +167,13 @@ def reconcile(projects, seeds, previous):
             candidate=read_pages_pointer(p,projects,missing=prior["storage"]=="central")
             return slug,select_pages(prior,candidate)
         head=public_main(repo)
+        if prior is None:
+            release,pointer=read_release(repo)
+            require(release is not None and pointer is not None,"missing initial published snapshot for new public project: "+slug)
+            candidate=validate_entry(pointer,slug,projects)
+            require(ancestor(repo,candidate["commit"],head),"source snapshot not on main: "+slug)
+            verify_asset(repo,release,candidate)
+            return slug,candidate
         require(ancestor(repo,prior["commit"],head),"published snapshot no longer on main: "+slug)
         release,pointer=read_release(repo)
         candidate=None
@@ -185,5 +192,7 @@ def reconcile(projects, seeds, previous):
     with ThreadPoolExecutor(max_workers=4) as pool:
         out=dict(pool.map(resolve,projects.items()))
     for slug,selected in out.items():
-        print(f"{slug}: {(previous.get(slug) or seeds[slug])['commit'][:12]} -> {selected['commit'][:12]} ({selected['storage']})",flush=True)
+        prior_entry=previous.get(slug) or seeds.get(slug)
+        prev_commit=prior_entry["commit"][:12] if prior_entry else "new"
+        print(f"{slug}: {prev_commit} -> {selected['commit'][:12]} ({selected['storage']})",flush=True)
     return out

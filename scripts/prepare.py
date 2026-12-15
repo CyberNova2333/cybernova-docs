@@ -38,7 +38,8 @@ def prepare(source, slug, commit):
         if "import { withBase } from 'vitepress'" not in text:
             text = text.replace('<script setup lang="ts">', '<script setup lang="ts">\nimport { withBase } from \'vitepress\';', 1)
         return text.replace(old, ':href="withBase(activeItem.relatedLink)"', 1)
-    edit("docs-site/.vitepress/theme/components/ApiExplorer.vue", api, "Resolve API-related links using the VitePress base path.")
+    if (source / "docs-site/.vitepress/theme/components/ApiExplorer.vue").is_file():
+        edit("docs-site/.vitepress/theme/components/ApiExplorer.vue", api, "Resolve API-related links using the VitePress base path.")
     def icons(text):
         for old in ("href: '/favicon.svg'", "href: '/brand/loomward-icon.svg'", "href: '/brand/icon-32.png'", "href: '/brand/icon-256.png'"):
             text = text.replace(old, old.replace("href: '/", "href: '/" + slug + "/"))
