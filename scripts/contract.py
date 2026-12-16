@@ -17,8 +17,12 @@ MAX_SITE_BYTES = 750 * 1024 * 1024
 MAX_PROJECT_FILES = 6000
 MAX_SITE_FILES = 40000
 MAX_FILE = 25 * 1024 * 1024
-SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+SLUG = re.compile(r"[a-z0-9_]+(?:-[a-z0-9_]+)*\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
+# Approved one-time repository slug migrations (old -> current). Only used to
+# recognize snapshots published before a rename while the source re-publishes
+# under its current slug; never approves a new upload under the old slug.
+SLUG_MIGRATIONS = {"astrbot-resource-monitor": "astrbot_plugin_resource_watch"}
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 RESERVED = {"en", "assets", "licenses", "api", "index", "404"}
 STATIC = {".html",".css",".js",".mjs",".json",".svg",".png",".jpg",".jpeg",".webp",".avif",".gif",".ico",".woff",".woff2",".ttf",".otf",".txt",".xml",".webmanifest",".wasm",".pdf"}
@@ -133,6 +137,28 @@ def validate_snapshot(entry, projects, *, expected_slug=None, source=False):
     require(p["asset"]==asset_name(s,p["commit"],p["sha256"]),"asset name not content-addressed")
     require(type(p["bytes"]) is int and 0<p["bytes"]<=MAX_ARCHIVE,"invalid archive size")
     return p
+
+def migrate_legacy_snapshot(entry, projects):
+    """Validate a snapshot published under an approved legacy slug and return
+    the equivalent entry under the current slug (same commit/digest/storage)."""
+    if not isinstance(entry, dict):
+        return None
+    old = entry.get("slug")
+    new = SLUG_MIGRATIONS.get(old)
+    if new is None or new not in projects:
+        return None
+    target = projects[new]
+    legacy_project = {**target, "slug": old, "repository": "CyberNova2333/" + old}
+    raw = validate_snapshot(entry, {old: legacy_project})
+    converted = {
+        **raw,
+        "slug": new,
+        "repository": target["repository"],
+        "asset": asset_name(new, raw["commit"], raw["sha256"]),
+    }
+    validate_snapshot(converted, projects)
+    return converted
+
 
 def lockfile(path, projects):
     data=load_json(path)

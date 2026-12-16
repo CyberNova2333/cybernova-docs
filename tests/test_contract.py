@@ -47,6 +47,29 @@ class ContractTests(unittest.TestCase):
     def test_registry_lock(self):
         root=Path(__file__).resolve().parents[1];p=registry(root/"manifests/projects.json");l=lockfile(root/"manifests/snapshots.json",p)
         self.assertGreater(len(p),0);self.assertLessEqual(len(l),len(p))
+    def test_slug_allows_underscores_and_explicit_legacy_migration(self):
+        self.assertEqual(check_slug("astrbot_plugin_resource_watch"), "astrbot_plugin_resource_watch")
+        projects = self.read_registry_fixture([{
+            "slug": "astrbot_plugin_resource_watch", "repository": "CyberNova2333/astrbot_plugin_resource_watch",
+            "name": {"zh": "测试", "en": "Test"}, "summary": {"zh": "测试", "en": "Test"},
+            "category": "infrastructure", "public": True,
+        }])
+        commit = "a" * 40; digest = "b" * 64
+        legacy = {
+            "slug": "astrbot-resource-monitor", "repository": "CyberNova2333/astrbot-resource-monitor",
+            "commit": commit, "sha256": digest, "asset": asset_name("astrbot-resource-monitor", commit, digest),
+            "bytes": 123, "adapter_sha256": digest, "storage": "source",
+        }
+        migrated = migrate_legacy_snapshot(legacy, projects)
+        self.assertEqual(migrated["slug"], "astrbot_plugin_resource_watch")
+        self.assertEqual(migrated["repository"], "CyberNova2333/astrbot_plugin_resource_watch")
+        self.assertEqual(migrated["asset"], asset_name("astrbot_plugin_resource_watch", commit, digest))
+        self.assertEqual(migrated["storage"], "source")
+        self.assertEqual(validate_snapshot(migrated, projects), migrated)
+        self.assertIsNone(migrate_legacy_snapshot({**legacy, "slug": "unknown"}, projects))
+        with self.assertRaises(ValueError):
+            migrate_legacy_snapshot({**legacy, "repository": "Other/astrbot-resource-monitor"}, projects)
+
     def read_registry_fixture(self, projects):
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/"projects.json"
@@ -63,7 +86,7 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(projects["weftale"]["demoLabel"],{"zh":"网页预览：编辑器与运行时","en":"Web preview: editor and runtime"})
         self.assertEqual(projects["loomward"]["demoLabel"],{"zh":"公开只读控制台演示","en":"Read-only console demo"})
         self.assertNotIn("trust-weftale",projects)
-        for slug in ("weftale-spec","cloudforge","modelbridge","astrbot-resource-monitor","anabranch-core","mumu-resukisu"):
+        for slug in ("weftale-spec","cloudforge","modelbridge","astrbot_plugin_resource_watch","anabranch-core","mumu-resukisu"):
             self.assertNotIn("demoUrl",projects[slug])
     def test_experience_fields_are_optional_for_existing_sources(self):
         projects=load_json(Path(__file__).resolve().parents[1]/"manifests/projects.json")["projects"]

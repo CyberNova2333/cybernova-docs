@@ -41,7 +41,14 @@ def main():
     head=public_main(repo);require(ancestor(repo,commit,head),"snapshot source no longer on main")
     release,old=read_release(repo)
     if old is not None:
-        projects=registry(ROOT/"manifests/projects.json");old=validate_entry(old,entry["slug"],projects)
+        projects=registry(ROOT/"manifests/projects.json")
+        try:
+            old=validate_entry(old,entry["slug"],projects)
+        except ValueError:
+            migrated=migrate_legacy_snapshot(old,projects)
+            if migrated is None or migrated["slug"]!=entry["slug"] or migrated["storage"]!="source":
+                raise
+            old=migrated
         status=relation(repo,old["commit"],commit)
         if status=="behind":print("Stale producer run; keep newer snapshot");return
         if status=="identical":

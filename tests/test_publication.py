@@ -28,7 +28,7 @@ class PublicationTests(unittest.TestCase):
     def test_real_selection_receipt_contains_actual_utc_time_and_raw_digest(self):
         snapshots = self.snapshots()
         page = catalog_selection(snapshots, REVISION)
-        self.assertEqual(len(page["projects"]), 11)
+        self.assertEqual(len(page["projects"]), len(snapshots))
         with tempfile.TemporaryDirectory() as td:
             site = Path(td)
             manifest = site / "snapshots-v2.json"

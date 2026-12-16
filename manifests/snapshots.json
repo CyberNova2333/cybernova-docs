@@ -65,15 +65,6 @@
       "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
     },
     {
-      "slug": "astrbot-resource-monitor",
-      "repository": "CyberNova2333/astrbot-resource-monitor",
-      "commit": "642691b3bd47cea66e6d5232c905aa50d2b50eb5",
-      "sha256": "51d9969892d6d1c6a816eb3dae4e493f5fb72b51ff829ef5196023e3aae70d18",
-      "asset": "astrbot-resource-monitor-642691b3bd47cea66e6d5232c905aa50d2b50eb5-51d9969892d6d1c6a816eb3dae4e493f5fb72b51ff829ef5196023e3aae70d18.zip",
-      "bytes": 1531402,
-      "adapter_sha256": "3bd22693e7bb1695e76b14a7d36566aa8328db3501e614cfdcb44ecadde2992a"
-    },
-    {
       "slug": "anabranch-core",
       "repository": "CyberNova2333/anabranch-core",
       "commit": "ccbde86bc429ea5b4ea324d0f1471b8d4551bd53",

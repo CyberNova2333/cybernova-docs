@@ -132,7 +132,12 @@ def normalize_lock(data,projects):
     require(isinstance(data,dict) and set(data)=={"schema","snapshots"} and data["schema"]==1,"invalid publication manifest")
     entries={}
     for entry in data["snapshots"]:
-        item=validate_snapshot(entry,projects)
+        try:
+            item=validate_snapshot(entry,projects)
+        except ValueError:
+            item=migrate_legacy_snapshot(entry,projects)
+            if item is None:
+                raise
         require(item["slug"] not in entries,"duplicate snapshot")
         entries[item["slug"]]=item
     return entries

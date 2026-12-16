@@ -148,8 +148,8 @@
       "public": true
     },
     {
-      "slug": "astrbot-resource-monitor",
-      "repository": "CyberNova2333/astrbot-resource-monitor",
+      "slug": "astrbot_plugin_resource_watch",
+      "repository": "CyberNova2333/astrbot_plugin_resource_watch",
       "name": {
         "zh": "AstrBot Resource Monitor",
         "en": "AstrBot Resource Monitor"
