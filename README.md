@@ -1,5 +1,7 @@
 # CyberNova Docs
 
+[English](README.en.md) | 简体中文
+
 CyberNova 项目的统一静态文档发布中心（https://docs.cbnv.me/）。入口复用项目共享 VitePress 主题；项目正文仍由所属仓库独立维护。
 
 ## 自动发布

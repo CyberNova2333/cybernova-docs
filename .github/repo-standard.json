@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "repository": "CyberNova2333/cybernova-docs",
+  "visibility": "public",
+  "category": "docs",
+  "description": "按明确白名单聚合各项目已编译文档快照的统一静态入口；正文在来源项目维护，中央校验来源、版本与摘要后组装发布产物。",
+  "topics": [
+    "artifact-verification",
+    "documentation",
+    "github-pages",
+    "static-site"
+  ],
+  "homepage": "https://docs.cbnv.me/",
+  "license": "Other",
+  "readme": {
+    "primary": "zh-CN",
+    "languages": [
+      "zh-CN",
+      "en"
+    ]
+  },
+  "docsSite": null,
+  "workflows": {
+    "ci": ".github/workflows/check.yml",
+    "docsPages": null
+  }
+}
