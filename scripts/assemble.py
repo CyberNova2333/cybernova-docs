@@ -141,6 +141,15 @@ def main():
         (site/"licenses/index.html").write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>许可与来源 / Licensing</title><style>body{{font:16px/1.7 system-ui;max-width:900px;margin:40px auto;padding:0 20px}}</style><main><p><a href="/">CyberNova Docs</a></p><h1>许可与来源 / Licensing &amp; provenance</h1><p>原创文档内容 / Original documentation: <a href="CC-BY-SA-4.0.txt">CC BY-SA 4.0</a>. 中央原创软件 / Original infrastructure: <a href="MIT.txt">MIT</a>.</p><p>各来源项目软件、第三方资产与标识保留原许可。 Project software, assets and identifiers retain their original licenses.</p><p>Shared VitePress theme: <a href="shared-theme/SOURCE.md.txt">source and licensing</a> · <a href="shared-theme/LICENSE.txt">AGPLv3</a> · <a href="shared-theme/dependencies.json">dependency notices</a> · <a href="https://github.com/CyberNova2333/cybernova-docs">corresponding source</a>.</p><ul>{listing}</ul></main></html>',encoding="utf-8")
         (site/"CNAME").write_text("docs.cbnv.me\n",encoding="ascii")
         (site/".nojekyll").touch()
+        (site/"robots.txt").write_text(
+            "User-agent: ClaudeBot\nDisallow: /\n\n"
+            "User-agent: Claude-SearchBot\nDisallow: /\n\n"
+            "User-agent: Claude-User\nDisallow: /\n\n"
+            "User-agent: Claude-Web\nDisallow: /\n\n"
+            "User-agent: anthropic-ai\nDisallow: /\n\n"
+            "User-agent: *\nAllow: /\n",
+            encoding="ascii",
+        )
         # Legacy v1 clients pinned to the original ten public sources must remain compatible.
         (site/"snapshots.json").write_text(json.dumps({"schema":1,"snapshots":[e for slug,e in snapshots.items() if projects[slug]["public"]]},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         (site/"snapshots-v2.json").write_text(json.dumps({"schema":1,"snapshots":list(snapshots.values())},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
