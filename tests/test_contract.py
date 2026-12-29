@@ -86,12 +86,12 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(projects["weftale"]["demoLabel"],{"zh":"网页预览：编辑器与运行时","en":"Web preview: editor and runtime"})
         self.assertEqual(projects["loomward"]["demoLabel"],{"zh":"公开只读控制台演示","en":"Read-only console demo"})
         self.assertNotIn("trust-weftale",projects)
-        for slug in ("weftale-spec","cloudforge","modelbridge","astrbot_plugin_resource_watch","anabranch-core","mumu-resukisu"):
+        for slug in ("weftale-spec","cloudforge","modelbridge","astrbot_plugin_resource_watch","embedded-anti-claude-script","anabranch-core","mumu-resukisu"):
             self.assertNotIn("demoUrl",projects[slug])
     def test_experience_fields_are_optional_for_existing_sources(self):
         projects=load_json(Path(__file__).resolve().parents[1]/"manifests/projects.json")["projects"]
         original=[{k:v for k,v in p.items() if k not in {"demoUrl","demoMode","demoLabel"}} for p in projects]
-        self.assertEqual(len(self.read_registry_fixture(original)),12)
+        self.assertEqual(len(self.read_registry_fixture(original)),13)
     def test_experience_url_and_mode_are_a_strict_pair(self):
         source={"slug":"pagehaven","repository":"CyberNova2333/pagehaven","name":{"zh":"页间","en":"PageHaven"},"summary":{"zh":"静态阅读器","en":"Static reader"},"category":"media","public":True}
         for mode in ("native","playground","sandbox"):

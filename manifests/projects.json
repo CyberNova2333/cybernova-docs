@@ -162,6 +162,20 @@
       "public": true
     },
     {
+      "slug": "embedded-anti-claude-script",
+      "repository": "CyberNova2333/embedded-anti-claude-script",
+      "name": {
+        "zh": "Embedded Anti-Claude Script",
+        "en": "Embedded Anti-Claude Script"
+      },
+      "summary": {
+        "zh": "零依赖浏览器端防 Anthropic/Claude 嵌入式拦截脚本、IP/ASN 探针与 CLAUDE.md 策略工具",
+        "en": "Zero-dependency embeddable anti-Anthropic/Claude browser guard, IP/ASN probe, and CLAUDE.md policy tool"
+      },
+      "category": "infrastructure",
+      "public": true
+    },
+    {
       "slug": "anabranch-core",
       "repository": "CyberNova2333/anabranch-core",
       "name": {
