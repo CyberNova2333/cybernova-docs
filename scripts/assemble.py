@@ -5,6 +5,7 @@ import argparse, html, json, os, shutil, subprocess, sys, tempfile
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
 from contract import *
+from anti_claude import install_site_guard
 from publication import verify_catalog_selection, write_validation_receipt
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -150,6 +151,7 @@ def main():
             "User-agent: *\nAllow: /\n",
             encoding="ascii",
         )
+        install_site_guard(site, ROOT / "scripts/assets/anti-claude.min.js")
         # Legacy v1 clients pinned to the original ten public sources must remain compatible.
         (site/"snapshots.json").write_text(json.dumps({"schema":1,"snapshots":[e for slug,e in snapshots.items() if projects[slug]["public"]]},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         (site/"snapshots-v2.json").write_text(json.dumps({"schema":1,"snapshots":list(snapshots.values())},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
