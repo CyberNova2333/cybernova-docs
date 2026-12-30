@@ -6,7 +6,6 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
 from contract import *
 from anti_claude import install_site_guard
-from publication import verify_catalog_selection, write_validation_receipt
 
 ROOT=Path(__file__).resolve().parents[1]
 def escape(value): return html.escape(str(value),quote=True)
@@ -114,7 +113,6 @@ def main():
         site=Path(td)/"site"
         portal=ROOT/"portal/.vitepress/dist"
         require((portal/"index.html").is_file() and (portal/"en/index.html").is_file(),"build the shared-theme portal first")
-        verify_catalog_selection(portal/"catalog-selection.json", snapshots, revision)
         for p in portal.rglob("*"):
             require(not p.is_symlink(),"symlink in portal output")
         shutil.copytree(portal,site)
@@ -156,8 +154,6 @@ def main():
         (site/"snapshots.json").write_text(json.dumps({"schema":1,"snapshots":[e for slug,e in snapshots.items() if projects[slug]["public"]]},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         (site/"snapshots-v2.json").write_text(json.dumps({"schema":1,"snapshots":list(snapshots.values())},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         (site/"publication-info.json").write_text(json.dumps({"schema":1,"revision":revision})+"\n",encoding="utf-8")
-        # All selected archives, provenance and links passed before this UTC receipt is created.
-        write_validation_receipt(site, snapshots, revision)
         output=build/"site"
         old=build/"previous-site"
         require(not output.is_symlink() and not old.is_symlink(),"unsafe output path")
