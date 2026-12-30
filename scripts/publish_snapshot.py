@@ -49,7 +49,7 @@ def main():
             if migrated is None or migrated["slug"]!=entry["slug"] or migrated["storage"]!="source":
                 raise
             old=migrated
-        status=relation(repo,old["commit"],commit)
+        status=compare_with_reanchor(repo,entry["slug"],old["commit"],commit)
         if status=="behind":print("Stale producer run; keep newer snapshot");return
         if status=="identical":
             verify_asset(repo,release,old)

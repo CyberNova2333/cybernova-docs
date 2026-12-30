@@ -134,4 +134,12 @@ class ContractTests(unittest.TestCase):
             self.assertIn("/weftale-spec/favicon.svg",cfg.read_text(encoding="utf-8"))
             record=load_json(src/".central-docs-build.json")
             self.assertEqual([c["path"] for c in record["changes"]],["docs-site/.vitepress/config.mts"])
+    def test_history_reanchors_registry_entries_are_well_formed(self):
+        root=Path(__file__).resolve().parents[1]
+        projects=registry(root/"manifests/projects.json")
+        for (slug,old_sha),new_root in HISTORY_REANCHORS.items():
+            self.assertIn(slug,projects)
+            self.assertTrue(SHA.fullmatch(old_sha))
+            self.assertTrue(SHA.fullmatch(new_root))
+            self.assertNotEqual(old_sha,new_root)
 if __name__=="__main__":unittest.main()

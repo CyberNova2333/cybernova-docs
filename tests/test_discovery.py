@@ -57,4 +57,80 @@ class SelectionTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError,"explicit migration required"):
             reconcile({"pagehaven":existing},{"pagehaven":prev_entry},{"pagehaven":prev_entry,"weftale-spec":new_pointer})
+
+    def test_reconcile_approved_history_reanchor_and_fail_closed(self):
+        old_sha="6"*40
+        new_root="b"*40
+        new_head="c"*40
+        evil_head="e"*40
+        d1="1"*64
+        d2="2"*64
+        proj={"slug":"embedded-anti-claude-script","repository":"CyberNova2333/embedded-anti-claude-script","name":{"zh":"防 Claude 脚本","en":"Anti-Claude"},"summary":{"zh":"脚本","en":"Script"},"category":"infrastructure","public":True}
+        projects={"embedded-anti-claude-script":proj}
+        prior={"slug":"embedded-anti-claude-script","repository":proj["repository"],"commit":old_sha,"sha256":d1,"asset":f"embedded-anti-claude-script-{old_sha}-{d1}.zip","bytes":100,"adapter_sha256":d1,"storage":"source"}
+        new_ptr={"slug":"embedded-anti-claude-script","repository":proj["repository"],"commit":new_head,"sha256":d2,"asset":f"embedded-anti-claude-script-{new_head}-{d2}.zip","bytes":200,"adapter_sha256":d2,"storage":"source"}
+
+        def fake_api(path, *, missing=False):
+            if f"/compare/{new_root}...{new_head}" in path:
+                return {"status":"ahead"}
+            if missing:
+                return None
+            raise RuntimeError("404 no common ancestor")
+
+        with (patch.dict(discovery.HISTORY_REANCHORS,{("embedded-anti-claude-script",old_sha):new_root},clear=True),
+              patch.object(discovery,"api",side_effect=fake_api),
+              patch.object(discovery,"public_main",return_value=new_head),
+              patch.object(discovery,"read_release",return_value=({"id":1},new_ptr)),
+              patch.object(discovery,"verify_asset",return_value={"state":"uploaded"}),
+              contextlib.redirect_stdout(io.StringIO())):
+            selected=reconcile(projects,{},{"embedded-anti-claude-script":prior})
+        self.assertEqual(selected["embedded-anti-claude-script"]["commit"],new_head)
+
+        # Phase 3 race window: main already force-pushed to new_head, release pointer still on old_sha -> retain verified prior.
+        with (patch.dict(discovery.HISTORY_REANCHORS,{("embedded-anti-claude-script",old_sha):new_root},clear=True),
+              patch.object(discovery,"api",side_effect=fake_api),
+              patch.object(discovery,"public_main",return_value=new_head),
+              patch.object(discovery,"read_release",return_value=({"id":1},dict(prior))),
+              patch.object(discovery,"verify_asset",return_value={"state":"uploaded"}),
+              contextlib.redirect_stdout(io.StringIO())):
+            retained=reconcile(projects,{},{"embedded-anti-claude-script":prior})
+        self.assertEqual(retained["embedded-anti-claude-script"]["commit"],old_sha)
+
+        # Unapproved rewritten head (not descending from new_root) must fail closed.
+        with (patch.dict(discovery.HISTORY_REANCHORS,{("embedded-anti-claude-script",old_sha):new_root},clear=True),
+              patch.object(discovery,"api",side_effect=fake_api),
+              patch.object(discovery,"public_main",return_value=evil_head),
+              patch.object(discovery,"read_release",return_value=({"id":1},new_ptr)),
+              patch.object(discovery,"verify_asset",return_value={"state":"uploaded"}),
+              contextlib.redirect_stdout(io.StringIO()),
+              self.assertRaises(RuntimeError)):
+            reconcile(projects,{},{"embedded-anti-claude-script":prior})
+
+        # Different slug sharing old_sha must NOT match HISTORY_REANCHORS.
+        with (patch.dict(discovery.HISTORY_REANCHORS,{("embedded-anti-claude-script",old_sha):new_root},clear=True),
+              patch.object(discovery,"api",side_effect=fake_api),
+              self.assertRaises(RuntimeError)):
+            discovery.compare_with_reanchor(proj["repository"],"other-project",old_sha,new_head)
+
+        # Once advanced past old_sha, re-anchor no longer matches and normal ancestry applies.
+        with (patch.dict(discovery.HISTORY_REANCHORS,{("embedded-anti-claude-script",old_sha):new_root},clear=True),
+              patch.object(discovery,"api",side_effect=fake_api),
+              self.assertRaises(RuntimeError)):
+            discovery.compare_with_reanchor(proj["repository"],"embedded-anti-claude-script",new_head,evil_head)
+
+    def test_try_ancestor_validates_inputs_payload_and_propagates_non_404(self):
+        c1="a"*40
+        c2="b"*40
+        for bad in ("main","",None,123,"z"*40):
+            with self.assertRaises(ValueError):
+                discovery.try_ancestor("CyberNova2333/demo",bad,bad)
+        for payload in ([], "ahead", {}, {"status":"unknown"}):
+            with (patch.object(discovery,"api",return_value=payload),
+                  self.assertRaises(ValueError)):
+                discovery.try_ancestor("CyberNova2333/demo",c1,c2)
+        with patch.object(discovery,"api",return_value=None):
+            self.assertFalse(discovery.try_ancestor("CyberNova2333/demo",c1,c2))
+        with (patch.object(discovery,"api",side_effect=RuntimeError("HTTP 500")),
+              self.assertRaisesRegex(RuntimeError,"HTTP 500")):
+            discovery.try_ancestor("CyberNova2333/demo",c1,c2)
 if __name__=="__main__":unittest.main()

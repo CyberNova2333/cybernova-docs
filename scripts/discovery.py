@@ -42,6 +42,30 @@ def relation(repo,base,head):
 def ancestor(repo,base,head):
     return relation(repo,base,head) in {"identical","ahead"}
 
+def try_ancestor(repo,base,head):
+    require(isinstance(base,str) and isinstance(head,str) and SHA.fullmatch(base) and SHA.fullmatch(head),"invalid comparison SHA")
+    if base==head:return True
+    res=api(f"repos/{repo}/compare/{base}...{head}?per_page=1",missing=True)
+    if res is None:return False
+    require(isinstance(res,dict),"invalid comparison response")
+    status=res.get("status")
+    require(status in {"ahead","behind","diverged","identical"},"invalid comparison status")
+    return status in {"identical","ahead"}
+
+def reanchored_ahead(repo,slug,old_commit,target_commit):
+    base=HISTORY_REANCHORS.get((slug,old_commit))
+    return bool(base and try_ancestor(repo,base,target_commit))
+
+def advances_or_reanchors(repo,slug,base,head):
+    if base==head:return True
+    if reanchored_ahead(repo,slug,base,head):return True
+    return ancestor(repo,base,head)
+
+def compare_with_reanchor(repo,slug,old_commit,new_commit):
+    if old_commit==new_commit:return "identical"
+    if reanchored_ahead(repo,slug,old_commit,new_commit):return "ahead"
+    return relation(repo,old_commit,new_commit)
+
 def read_release(repo):
     release=api(f"repos/{repo}/releases/tags/{SOURCE_RELEASE}",missing=True)
     if release is None:return None,None
@@ -179,13 +203,13 @@ def reconcile(projects, seeds, previous):
             require(ancestor(repo,candidate["commit"],head),"source snapshot not on main: "+slug)
             verify_asset(repo,release,candidate)
             return slug,candidate
-        require(ancestor(repo,prior["commit"],head),"published snapshot no longer on main: "+slug)
+        require(advances_or_reanchors(repo,slug,prior["commit"],head),"published snapshot no longer on main: "+slug)
         release,pointer=read_release(repo)
         candidate=None
         if pointer is not None:
             candidate=validate_entry(pointer,slug,projects)
-            require(ancestor(repo,candidate["commit"],head),"source snapshot not on main: "+slug)
-        selected=select(prior,candidate,lambda a,b:relation(repo,a,b))
+            require(candidate["commit"]==prior["commit"] or ancestor(repo,candidate["commit"],head),"source snapshot not on main: "+slug)
+        selected=select(prior,candidate,lambda a,b:compare_with_reanchor(repo,slug,a,b))
         if selected["storage"]=="source":
             require(release is not None,"source release vanished")
             verify_asset(repo,release,selected)

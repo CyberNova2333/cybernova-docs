@@ -23,6 +23,13 @@ SHA = re.compile(r"[0-9a-f]{40}\Z")
 # recognize snapshots published before a rename while the source re-publishes
 # under its current slug; never approves a new upload under the old slug.
 SLUG_MIGRATIONS = {"astrbot-resource-monitor": "astrbot_plugin_resource_watch"}
+# Approved one-time repository history re-anchors ((slug, old_commit) -> new_root_commit).
+# Only permits transitioning a published snapshot from an exact legacy commit onto an
+# approved rewritten lineage rooted at new_root_commit (e.g., splitting an initial single
+# commit into atomic commits). Inert once publication advances past old_commit.
+HISTORY_REANCHORS = {
+    ("embedded-anti-claude-script", "65ab44bb60ea1329c300587cdc19eb4ad737e1f3"): "b09d0b0f7b6f76c3bcb4cdd0146a1fe480d1d3bd",
+}
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 RESERVED = {"en", "assets", "licenses", "api", "index", "404"}
 STATIC = {".html",".css",".js",".mjs",".json",".svg",".png",".jpg",".jpeg",".webp",".avif",".gif",".ico",".woff",".woff2",".ttf",".otf",".txt",".xml",".webmanifest",".wasm",".pdf"}
