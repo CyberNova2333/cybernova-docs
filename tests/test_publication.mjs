@@ -35,6 +35,35 @@ test('unchanged published identity has no age or central-revision heuristic', ()
   assert.equal(publicationState(page.projects[0], null), 'unknown');
 });
 
+test('weftale supports public source storage as well as legacy pages storage, while other slugs reject pages', () => {
+  const { page, manifest, receipt } = fixture();
+  // Switch weftale to standard public source storage (matching efea8bf)
+  for (const list of [page.projects, receipt.projects]) {
+    delete list[1].sequence;
+    list[1].storage = 'source';
+  }
+  delete manifest.snapshots[1].sequence;
+  manifest.snapshots[1].storage = 'source';
+  receipt.snapshotManifestSha256 = createHash('sha256').update(JSON.stringify(manifest)).digest('hex');
+
+  const result = validatePublishedReceipt(receipt, manifest, page);
+  assert.equal(publicationState(page.projects[1], result), 'current');
+
+  // Stray sequence on source storage must fail closed
+  const straySeq = clone(receipt);
+  straySeq.projects[1].sequence = 102;
+  assert.throws(() => validatePublishedReceipt(straySeq, manifest, page));
+
+  // Non-weftale slug using pages storage must still fail closed
+  const badPages = fixture();
+  badPages.receipt.projects[0].storage = 'pages';
+  badPages.receipt.projects[0].sequence = 1;
+  badPages.manifest.snapshots[0].storage = 'pages';
+  badPages.manifest.snapshots[0].sequence = 1;
+  badPages.receipt.snapshotManifestSha256 = createHash('sha256').update(JSON.stringify(badPages.manifest)).digest('hex');
+  assert.throws(() => validatePublishedReceipt(badPages.receipt, badPages.manifest, badPages.page));
+});
+
 test('every source identity field and Pages sequence participates in comparison', () => {
   const { page, receipt } = fixture();
   for (const [field, value] of Object.entries({

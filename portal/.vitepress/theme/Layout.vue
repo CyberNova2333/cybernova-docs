@@ -1,7 +1,7 @@
 <script setup>
 import DefaultTheme from "vitepress/theme";
 import { ref, computed, onMounted, watch } from "vue";
-import { useRoute, useData } from 'vitepress';
+import { useRoute, useRouter, useData } from 'vitepress';
 import {
   checkAndApplyLanguageRedirect,
   setupLanguageSwitcherListener,
@@ -9,6 +9,7 @@ import {
 } from './i18n';
 
 const route = useRoute();
+const router = useRouter();
 const { frontmatter, site } = useData();
 
 const STORAGE_KEY_AUTO_DISABLED = "cbnv_serious_auto_disabled";
@@ -136,7 +137,20 @@ onMounted(() => {
   previousPathWasHome = isHome.value;
   evaluateRouteMode(false);
   setupLanguageSwitcherListener();
-  checkAndApplyLanguageRedirect(site.value?.base || '/');
+  if (checkAndApplyLanguageRedirect(site.value?.base || '/')) return;
+
+  void import('./toggle')
+    .then(({ setupAppearanceToggle }) => setupAppearanceToggle())
+    .catch(() => undefined);
+
+  if (!window.__docsMotion) {
+    window.__docsMotion = true;
+    void Promise.all([import('./vendor/animejs/anime.esm.min.js'), import('./motion')])
+      .then(([anime, { setupDocsMotion }]) => setupDocsMotion(router, anime))
+      .catch(() => {
+        window.__docsMotion = false;
+      });
+  }
 });
 
 watch(

@@ -25,8 +25,6 @@ function validateIdentity(value, known) {
   require(['central', 'source', 'pages'].includes(value.storage), 'Unknown storage');
   if (value.storage === 'pages') {
     require(value.slug === 'weftale' && Number.isSafeInteger(value.sequence) && value.sequence > 0, 'Invalid publication sequence');
-  } else {
-    require(value.slug !== 'weftale' || value.storage === 'central', 'Invalid private source storage');
   }
   return value;
 }
