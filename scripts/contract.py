@@ -28,6 +28,7 @@ SLUG_MIGRATIONS = {"astrbot-resource-monitor": "astrbot_plugin_resource_watch"}
 # approved rewritten lineage rooted at new_root_commit (e.g., splitting an initial single
 # commit into atomic commits). Inert once publication advances past old_commit.
 HISTORY_REANCHORS = {
+    ("starweave", "795a7fef7e07acf98fecdd59429c29f0df16edd3"): "26e8c10b6dfca85524bd89a1d97b2ea4ea221c65",
     ("embedded-anti-claude-script", "65ab44bb60ea1329c300587cdc19eb4ad737e1f3"): "b09d0b0f7b6f76c3bcb4cdd0146a1fe480d1d3bd",
 }
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
