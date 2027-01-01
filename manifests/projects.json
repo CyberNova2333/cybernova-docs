@@ -202,6 +202,26 @@
       },
       "category": "systems",
       "public": true
+    },
+    {
+      "slug": "starweave",
+      "repository": "CyberNova2333/starweave",
+      "name": {
+        "zh": "Starweave · 星织",
+        "en": "Starweave"
+      },
+      "summary": {
+        "zh": "面向 Godot 4.8 的模块化 RPG 引擎底座与内容包工具链",
+        "en": "Modular RPG engine foundation and content pack toolchain for Godot 4.8"
+      },
+      "category": "media",
+      "public": true,
+      "demoUrl": "https://starweave.cbnv.me/",
+      "demoMode": "native",
+      "demoLabel": {
+        "zh": "网页试玩：中性沙盒",
+        "en": "Web demo: neutral sandbox"
+      }
     }
   ]
 }

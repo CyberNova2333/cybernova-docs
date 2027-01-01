@@ -78,7 +78,7 @@ class ContractTests(unittest.TestCase):
     def test_experience_catalog_preserves_document_sources(self):
         root=Path(__file__).resolve().parents[1]
         projects=registry(root/"manifests/projects.json")
-        expected={"pagehaven":"native","weftale":"native","ppsspw":"native","pvsspw":"native","frameflow":"playground","loomward":"playground"}
+        expected={"pagehaven":"native","weftale":"native","ppsspw":"native","pvsspw":"native","frameflow":"playground","loomward":"playground","starweave":"native"}
         self.assertEqual({slug:p["demoMode"] for slug,p in projects.items() if "demoUrl" in p},expected)
         for slug,mode in expected.items():
             self.assertEqual(projects[slug]["demoUrl"],f"https://{slug}.cbnv.me/")
@@ -91,7 +91,7 @@ class ContractTests(unittest.TestCase):
     def test_experience_fields_are_optional_for_existing_sources(self):
         projects=load_json(Path(__file__).resolve().parents[1]/"manifests/projects.json")["projects"]
         original=[{k:v for k,v in p.items() if k not in {"demoUrl","demoMode","demoLabel"}} for p in projects]
-        self.assertEqual(len(self.read_registry_fixture(original)),13)
+        self.assertEqual(len(self.read_registry_fixture(original)),14)
     def test_experience_url_and_mode_are_a_strict_pair(self):
         source={"slug":"pagehaven","repository":"CyberNova2333/pagehaven","name":{"zh":"页间","en":"PageHaven"},"summary":{"zh":"静态阅读器","en":"Static reader"},"category":"media","public":True}
         for mode in ("native","playground","sandbox"):

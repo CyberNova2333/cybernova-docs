@@ -19,7 +19,7 @@ CyberNova 项目的统一静态文档发布中心（https://docs.cbnv.me/）。�
 
 中央目录始终保留各项目的中英文文档入口。经核实并获准的网页体验在同一项目卡片中单独展示，由 `manifests/projects.json` 的 `demoUrl` 与 `demoMode` 显式登记；不会根据旧首页域名自动推断。URL 只能是对应项目的 HTTPS 根域，模式采用已有的 `native`、`playground` 或 `sandbox`。需要说明预览范围时，可提供中英文 `demoLabel`。
 
-当前登记 PageHaven、PPSSPW、PVSSPW、FrameFlow、Weftale 和 LoomWard。LoomWard 入口明确标为公开只读控制台演示，不连接访客的本机服务。Weftale 入口明确标为编辑器与运行时的网页预览，其文档继续使用获批的 Pages 归档通道；入口登记不改变项目公开状态、来源权限或快照传输。没有体验登记的后端项目、系统工具仍只显示文档入口。中央不托管应用文件、不启动后端，也不改变任何来源快照。
+当前登记 PageHaven、PPSSPW、PVSSPW、FrameFlow、Weftale、LoomWard 和 Starweave。LoomWard 入口明确标为公开只读控制台演示，不连接访客的本机服务。Weftale 入口明确标为编辑器与运行时的网页预览，其文档继续使用获批的 Pages 归档通道。Starweave 入口明确标为中性沙盒网页试玩，其文档使用公开仓库来源快照。入口登记不改变项目公开状态、来源权限或快照传输。没有体验登记的后端项目、系统工具仍只显示文档入口。中央不托管应用文件、不启动后端，也不改变任何来源快照。
 
 ## 一次性事件凭据配置
 
